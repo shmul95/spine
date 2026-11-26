@@ -8,6 +8,15 @@
 
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
+
+    tshmux.url = "github:shmul95/tshmux";
+    tshmux.inputs.nixpkgs.follows = "nixpkgs";
+    zshmul.url = "github:shmul95/zshmul";
+    zshmul.inputs.nixpkgs.follows = "nixpkgs";
+    shmulvim.url = "github:shmul95/shmulvim";
+    shmulvim.inputs.nixpkgs.follows = "nixpkgs";
+    "vigil-tmux".url = "github:shmul95/vigil.tmux";
+    "vigil-tmux".inputs.nixpkgs.follows = "nixpkgs";
   };
 
   outputs = inputs:
