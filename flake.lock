@@ -166,22 +166,6 @@
     },
     "nixpkgs_3": {
       "locked": {
-        "lastModified": 1764242076,
-        "narHash": "sha256-sKoIWfnijJ0+9e4wRvIgm/HgE27bzwQxcEmo2J/gNpI=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "2fad6eac6077f03fe109c4d4eb171cf96791faa4",
-        "type": "github"
-      },
-      "original": {
-        "owner": "NixOS",
-        "ref": "nixos-unstable",
-        "repo": "nixpkgs",
-        "type": "github"
-      }
-    },
-    "nixpkgs_4": {
-      "locked": {
         "lastModified": 1764667669,
         "narHash": "sha256-7WUCZfmqLAssbDqwg9cUDAXrSoXN79eEEq17qhTNM/Y=",
         "owner": "NixOS",
@@ -296,39 +280,7 @@
         "type": "github"
       }
     },
-    "tmuxPluginContinuum_2": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1705754277,
-        "narHash": "sha256-W71QyLwC/MXz3bcLR2aJeWcoXFI/A3itjpcWKAdVFJY=",
-        "owner": "tmux-plugins",
-        "repo": "tmux-continuum",
-        "rev": "0698e8f4b17d6454c71bf5212895ec055c578da0",
-        "type": "github"
-      },
-      "original": {
-        "owner": "tmux-plugins",
-        "repo": "tmux-continuum",
-        "type": "github"
-      }
-    },
     "tmuxPluginNavigator": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1752544267,
-        "narHash": "sha256-IEPnr/GdsAnHzdTjFnXCuMyoNLm3/Jz4cBAM0AJBrj8=",
-        "owner": "christoomey",
-        "repo": "vim-tmux-navigator",
-        "rev": "c45243dc1f32ac6bcf6068e5300f3b2b237e576a",
-        "type": "github"
-      },
-      "original": {
-        "owner": "christoomey",
-        "repo": "vim-tmux-navigator",
-        "type": "github"
-      }
-    },
-    "tmuxPluginNavigator_2": {
       "flake": false,
       "locked": {
         "lastModified": 1752544267,
@@ -376,22 +328,6 @@
         "type": "github"
       }
     },
-    "tmuxPluginSensible_2": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1660507698,
-        "narHash": "sha256-sw9g1Yzmv2fdZFLJSGhx1tatQ+TtjDYNZI5uny0+5Hg=",
-        "owner": "tmux-plugins",
-        "repo": "tmux-sensible",
-        "rev": "25cb91f42d020f675bb0a2ce3fbd3a5d96119efa",
-        "type": "github"
-      },
-      "original": {
-        "owner": "tmux-plugins",
-        "repo": "tmux-sensible",
-        "type": "github"
-      }
-    },
     "tmuxPluginTpm": {
       "flake": false,
       "locked": {
@@ -408,39 +344,7 @@
         "type": "github"
       }
     },
-    "tmuxPluginTpm_2": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1677502767,
-        "narHash": "sha256-hW8mfwB8F9ZkTQ72WQp/1fy8KL1IIYMZBtZYIwZdMQc=",
-        "owner": "tmux-plugins",
-        "repo": "tpm",
-        "rev": "99469c4a9b1ccf77fade25842dc7bafbc8ce9946",
-        "type": "github"
-      },
-      "original": {
-        "owner": "tmux-plugins",
-        "repo": "tpm",
-        "type": "github"
-      }
-    },
     "tmuxPluginYank": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1689770565,
-        "narHash": "sha256-/5HPaoOx2U2d8lZZJo5dKmemu6hKgHJYq23hxkddXpA=",
-        "owner": "tmux-plugins",
-        "repo": "tmux-yank",
-        "rev": "acfd36e4fcba99f8310a7dfb432111c242fe7392",
-        "type": "github"
-      },
-      "original": {
-        "owner": "tmux-plugins",
-        "repo": "tmux-yank",
-        "type": "github"
-      }
-    },
-    "tmuxPluginYank_2": {
       "flake": false,
       "locked": {
         "lastModified": 1689770565,
@@ -474,29 +378,6 @@
         "owner": "shmul95",
         "repo": "tshmux",
         "rev": "e82b21a8e70df39e71d054eccbe86ccffd59ddc4",
-        "type": "github"
-      },
-      "original": {
-        "owner": "shmul95",
-        "repo": "tshmux",
-        "type": "github"
-      }
-    },
-    "tshmux_2": {
-      "inputs": {
-        "nixpkgs": "nixpkgs_3",
-        "tmuxPluginContinuum": "tmuxPluginContinuum_2",
-        "tmuxPluginNavigator": "tmuxPluginNavigator_2",
-        "tmuxPluginSensible": "tmuxPluginSensible_2",
-        "tmuxPluginTpm": "tmuxPluginTpm_2",
-        "tmuxPluginYank": "tmuxPluginYank_2"
-      },
-      "locked": {
-        "lastModified": 1772195687,
-        "narHash": "sha256-RIbO0kV5b7Qcbl3Hr4yHs3XTH1S4ADHjLiu/xlHfoR8=",
-        "owner": "shmul95",
-        "repo": "tshmux",
-        "rev": "3d2a899ba279750fe2464a55df8a9d13688ab51d",
         "type": "github"
       },
       "original": {
@@ -543,7 +424,7 @@
     },
     "wrappers": {
       "inputs": {
-        "nixpkgs": "nixpkgs_4"
+        "nixpkgs": "nixpkgs_3"
       },
       "locked": {
         "lastModified": 1772137435,
@@ -565,7 +446,9 @@
         "nixpkgs": [
           "nixpkgs"
         ],
-        "tshmux": "tshmux_2",
+        "tshmux": [
+          "tshmux"
+        ],
         "typewritten-theme": "typewritten-theme",
         "wrappers": "wrappers"
       },

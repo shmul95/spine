@@ -13,6 +13,7 @@
     tshmux.inputs.nixpkgs.follows = "nixpkgs";
     zshmul.url = "github:shmul95/zshmul";
     zshmul.inputs.nixpkgs.follows = "nixpkgs";
+    zshmul.inputs.tshmux.follows = "tshmux";
     shmulvim.url = "github:shmul95/shmulvim";
     shmulvim.inputs.nixpkgs.follows = "nixpkgs";
     "vigil-tmux".url = "github:shmul95/vigil.tmux";
