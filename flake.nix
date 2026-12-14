@@ -18,6 +18,21 @@
     shmulvim.inputs.nixpkgs.follows = "nixpkgs";
     "vigil-tmux".url = "github:shmul95/vigil.tmux";
     "vigil-tmux".inputs.nixpkgs.follows = "nixpkgs";
+
+    djinn.url = "github:shmul95/djinn.nvim";
+    djinn.inputs.nixpkgs.follows = "nixpkgs";
+
+    shmulcode.url = "github:shmul95/shmulcode";
+    shmulcode.inputs.nixpkgs.follows = "nixpkgs";
+    shmulcode.inputs.home-manager.follows = "home-manager";
+
+    hermes-agent.url = "github:NousResearch/hermes-agent";
+    hermes-agent.inputs.nixpkgs.follows = "nixpkgs";
+    hermes-agent.inputs.home-manager.follows = "home-manager";
+
+    "hermes-shmulsidian".url = "github:shmul95/hermes-shmulsidian";
+    "hermes-shmulsidian".inputs.nixpkgs.follows = "nixpkgs";
+    "hermes-shmulsidian".inputs.hermes-agent.follows = "hermes-agent";
   };
 
   outputs = inputs:
