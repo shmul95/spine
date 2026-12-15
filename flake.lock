@@ -8,11 +8,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797215847,
-        "narHash": "sha256-0n1yjmFLJjE7lJ4NfPNv4Ob+GYAlNtwmGqMbpg/tC2U=",
+        "lastModified": 1797344619,
+        "narHash": "sha256-26YeSW6BxzD/AJkg4R8cRnVgVXqM7ezb8intINxePZk=",
         "owner": "shmul95",
         "repo": "djinn.nvim",
-        "rev": "7cfd807237304ea1dc2a7c267090f7ac6c0bc429",
+        "rev": "46193d58b6aa598318dd88ad5f69da7e9508b120",
         "type": "github"
       },
       "original": {
