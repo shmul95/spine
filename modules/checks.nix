@@ -38,7 +38,11 @@
         ++ lib.optional (leaked != [ ])
           "shmulvim off: home.packages still has: ${lib.concatStringsSep ", " leaked}"
         ++ lib.optional (!(lib.hasInfix ''require("djinn")'' onExtra))
-          ''defaults: extraConfig lacks require("djinn") (positive control failed)'';
+          ''defaults: extraConfig lacks require("djinn") (positive control failed)''
+        ++ lib.optional (hm.config.programs.djinn.api_key_file != null)
+          "defaults: programs.djinn.api_key_file must stay null in spine; hosts set credential paths (SEC-02)"
+        ++ lib.optional (off.config.programs.djinn.api_key_file != null)
+          "shmulvim off: programs.djinn.api_key_file must stay null in spine (SEC-02)";
     in {
       checks.suite-package-names = pkgs.runCommand "spine-suite-package-names" { } ''
         ${lib.optionalString (dupes != []) ''
@@ -53,7 +57,7 @@
           printf '%s\n' ${lib.escapeShellArg (lib.concatStringsSep "\n" failures)} >&2
           exit 1
         ''}
-        echo "ok: shmulvim off => djinn inactive; defaults => djinn active" > $out
+        echo "ok: shmulvim off => djinn inactive; defaults => djinn active; no credential path set (SEC-02)" > $out
       '';
     };
 }
