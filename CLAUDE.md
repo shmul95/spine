@@ -111,6 +111,14 @@ dependency-cascade logic of its own.
 - Local repo reads: `/home/shmul95/Repositories/cabanashmul/flake.nix`, `public/_options.nix`, `public/_builder.nix`, `public/djinn.nix`, `public/shmulvim.nix`; `/home/shmul95/Repositories/shmulvim/flake.nix`, `home-manager.nix` — existing-convention baseline (HIGH, primary/first-party)
 <!-- GSD:stack-end -->
 
+## nixos class
+
+`flake.spine.nixosModules` is a per-tool registry; `nixosModules.default` only imports its
+values (today: hermes-shmulsidian's own nixosModule) and never names a tool. Spine sets no
+config for this class (no hardware, services, secrets, cascade). Hosts pair modules a tool
+needs, e.g. hermes-agent's nixosModule, themselves; `checks.nixos-class` does the same in a
+fixture. `checks.no-secret-refs` bans agenix/age.secrets/sops in modules/*.nix except checks.nix.
+
 <!-- GSD:conventions-start source:CONVENTIONS.md -->
 ## Conventions
 
