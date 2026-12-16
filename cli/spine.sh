@@ -320,7 +320,44 @@ cmd_gc() {
   fi
   return 0
 }
-cmd_test() { die "test: not implemented"; }
+cmd_test() {
+  local name dir
+  local -a ov=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --dry-run) DRY_RUN=1 ;;
+      --host)
+        [ $# -ge 2 ] || die "--host needs a NAME"
+        HOST_OPT=$2
+        shift
+        ;;
+      --flake)
+        [ $# -ge 2 ] || die "--flake needs a DIR"
+        FLAKE_OPT=$2
+        shift
+        ;;
+      --override-input)
+        if [ $# -lt 3 ]; then
+          echo "spine: test: --override-input needs NAME and DIR" >&2
+          usage_test >&2
+          exit 2
+        fi
+        name=$2
+        [ -d "$3" ] || die "test: override directory '$3' does not exist"
+        dir=$(realpath -- "$3")
+        ov+=(--override-input "$name" "path:$dir")
+        shift 2
+        ;;
+      *) die "test: unknown argument '$1' (see: spine test --help)" ;;
+    esac
+    shift
+  done
+
+  local fdir host
+  fdir=$(flake_dir)
+  host=$(host_name)
+  test_flow "$fdir" "$host" "${ov[@]}"
+}
 
 main() {
   # Global flags up to the subcommand.
