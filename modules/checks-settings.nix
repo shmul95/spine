@@ -33,7 +33,8 @@
       # full Home Manager integration (positive control; a duplicate must throw there)
       mkEnabled = extra: mkHm { imports = [ { programs.agentConfig.enable = true; } extra ]; };
       forced = cfg: builtins.tryEval (builtins.deepSeq cfg.config.programs.agentConfig.rendered true);
-      integrationOk = (forced (mkEnabled { programs.agentConfig.settings.packA.env.X = "1"; })).success;
+      integrationOk = (forced (mkEnabled { programs.agentConfig.settings.packA.env.X = "1"; })).success
+        && (builtins.tryEval (builtins.isString (mkEnabled { programs.agentConfig.settings.packA.env.X = "1"; }).config.home.activation.spineSettings.data)).success;
       integrationDupThrows = !(forced (mkEnabled {
         programs.agentConfig.settings = {
           packA.statusLine.command = "a";
@@ -147,5 +148,89 @@
         ''}
         echo "ok: settings composer merge, mergeKeys, duplicate assertion, override and order checks pass" > $out
       '';
+
+      # SET-04: the installer run against a temp HOME inside the sandbox.
+      checks.settings-composer-activation =
+        let installer = import ./_settings-install.nix { inherit pkgs; };
+        in pkgs.runCommand "spine-settings-composer-activation"
+          { nativeBuildInputs = [ pkgs.jq pkgs.coreutils ]; } ''
+          set -euo pipefail
+          export HOME=$TMPDIR/home
+          mkdir -p "$HOME"
+          inst=${installer}/bin/spine-settings-install
+          dir=$HOME/.claude
+          t=$dir/settings.json
+          h=$dir/.spine-settings.sha256
+          fail() { echo "FAIL: $*" >&2; exit 1; }
+          sum() { sha256sum "$1" | cut -d' ' -f1; }
+          nbackups() { find "$dir" -maxdepth 1 -name 'settings.json.user-edit-*' | wc -l; }
+
+          jq -n '{b: 2, a: {z: 1}}' > $TMPDIR/in1.json
+          jq -n '{a: 9}' > $TMPDIR/in2.json
+          jq -n '{c: 3}' > $TMPDIR/in3.json
+
+          # 7 + 1: configDir missing is created; first write is a regular file
+          [ ! -e "$dir" ] || fail "configDir should not exist yet"
+          $inst $TMPDIR/in1.json "$dir"
+          [ -f "$t" ] && [ ! -L "$t" ] || fail "settings.json is not a regular file"
+          [ "$(jq -S -c . $TMPDIR/in1.json)" = "$(jq -S -c . "$t")" ] || fail "content differs"
+          [ "$(cat "$h")" = "$(sum "$t")" ] || fail "hash file mismatch after first write"
+          [ "$(nbackups)" = 0 ] || fail "unexpected backup on first write"
+
+          # 2: idempotent rerun
+          before=$(stat -c '%i %Y' "$t")
+          sleep 1
+          $inst $TMPDIR/in1.json "$dir"
+          [ "$before" = "$(stat -c '%i %Y' "$t")" ] || fail "identical rerun rewrote the file"
+          [ "$(nbackups)" = 0 ] || fail "backup on identical rerun"
+
+          # 3: new input, file matches recorded hash -> replaced, no backup
+          $inst $TMPDIR/in2.json "$dir"
+          [ "$(jq -c . "$t")" = '{"a":9}' ] || fail "new content not installed"
+          [ "$(cat "$h")" = "$(sum "$t")" ] || fail "hash not updated"
+          [ "$(nbackups)" = 0 ] || fail "backup although file was unedited"
+
+          # 4: user edit is backed up before overwrite
+          jq '. + {handEdit: true}' "$t" > $TMPDIR/edited.json
+          cp $TMPDIR/edited.json "$t"
+          $inst $TMPDIR/in3.json "$dir"
+          [ "$(nbackups)" = 1 ] || fail "expected exactly one backup, got $(nbackups)"
+          grep -q handEdit "$dir"/settings.json.user-edit-* || fail "backup lacks the hand edit"
+          [ "$(jq -c . "$t")" = '{"c":3}' ] || fail "new content not installed after edit"
+          [ "$(cat "$h")" = "$(sum "$t")" ] || fail "hash not updated after edit"
+
+          # 4b: two backups in the same second must not collide
+          cp $TMPDIR/edited.json "$t"; $inst $TMPDIR/in1.json "$dir"
+          cp $TMPDIR/edited.json "$t"; $inst $TMPDIR/in3.json "$dir"
+          [ "$(nbackups)" = 3 ] || fail "backups collided, got $(nbackups)"
+
+          # 5: symlink is replaced, never written through
+          echo '{"store":true}' > $TMPDIR/target.json
+          rm -f "$t"
+          ln -s $TMPDIR/target.json "$t"
+          $inst $TMPDIR/in2.json "$dir"
+          [ -f "$t" ] && [ ! -L "$t" ] || fail "symlink not replaced"
+          [ "$(jq -c . "$t")" = '{"a":9}' ] || fail "content wrong after symlink replace"
+          [ "$(cat $TMPDIR/target.json)" = '{"store":true}' ] || fail "symlink target was modified"
+
+          # 6: unmanaged existing file (no hash file) is backed up
+          rm -rf "$HOME/.other"; mkdir "$HOME/.other"
+          echo '{"mine":1}' > "$HOME/.other/settings.json"
+          $inst $TMPDIR/in1.json "$HOME/.other"
+          [ "$(find "$HOME/.other" -maxdepth 1 -name 'settings.json.user-edit-*' | wc -l)" = 1 ] \
+            || fail "unmanaged file not backed up"
+          grep -q mine "$HOME"/.other/settings.json.user-edit-* || fail "unmanaged backup content"
+
+          # 8: invalid source leaves everything untouched
+          echo 'not json' > $TMPDIR/bad.json
+          snap=$(sum "$t")
+          if $inst $TMPDIR/bad.json "$dir"; then fail "invalid JSON accepted"; fi
+          if $inst $TMPDIR/missing.json "$dir"; then fail "missing source accepted"; fi
+          [ "$snap" = "$(sum "$t")" ] || fail "file changed on invalid input"
+          [ "$(cat "$h")" = "$snap" ] || fail "hash changed on invalid input"
+          [ -z "$(find "$dir" -maxdepth 1 -name '.settings.*')" ] || fail "temp file left behind"
+
+          echo "ok: installer writes a real file, idempotent, backs up edits, replaces symlinks" > $out
+        '';
     };
 }

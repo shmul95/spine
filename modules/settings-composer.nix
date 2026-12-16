@@ -9,7 +9,7 @@
 # Spine never sets `enable`; hosts do. The merged JSON passes through the
 # world-readable Nix store, so fragments must never carry credentials.
 { ... }: {
-  flake.spine.homeModules.settings-composer = { config, lib, ... }:
+  flake.spine.homeModules.settings-composer = { config, lib, pkgs, ... }:
     let
       cfg = config.programs.agentConfig;
       m = import ./_settings-merge.nix { inherit lib; } {
@@ -49,6 +49,13 @@
       };
 
       config = lib.mkIf cfg.enable {
+        # A real file, not a store symlink, so the client can still edit it.
+        home.activation.spineSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+          run ${import ./_settings-install.nix { inherit pkgs; }}/bin/spine-settings-install \
+            ${pkgs.writeText "agent-settings.json" (builtins.toJSON cfg.rendered)} \
+            "$HOME/${cfg.configDir}"
+        '';
+
         assertions = map
           (c: {
             assertion = false;
