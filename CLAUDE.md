@@ -119,6 +119,44 @@ config for this class (no hardware, services, secrets, cascade). Hosts pair modu
 needs, e.g. hermes-agent's nixosModule, themselves; `checks.nixos-class` does the same in a
 fixture. `checks.no-secret-refs` bans agenix/age.secrets/sops in modules/*.nix except checks.nix.
 
+## spine CLI
+
+`spine` is a local workflow CLI for iterating on an ecosystem input against a host flake.
+Source: `cli/spine.sh`, packaged by `modules/cli.nix` as `packages.<system>.spine` (also
+`apps.<system>.spine`). Tests: `cli/tests/*.sh`, run by `checks.cli`.
+
+Commands:
+
+- `spine dev <name> [--activate]`: resolve input `<name>` from the host flake lock, clone it
+  over ssh into `$SPINE_HOME/<name>` (reused if present, never pulled), then build the host
+  with `--override-input <name> path:<clone>`. `--activate` turns the build into a test.
+  `<name>` may be `hosts`: the clone is then the flake to build, with no override.
+- `spine gc`: remove clones under `$SPINE_HOME` that are clean and fully pushed. Dirty,
+  unpushed or non-git directories are kept and listed; exit 1 if anything was kept.
+- `spine test [--override-input NAME DIR]...`: build and activate the host without touching
+  the boot entry.
+
+Flags: `--host NAME`, `--flake DIR`, `--dry-run` (print each command instead of running it).
+Env: `SPINE_PLATFORM` (nixos | darwin | home-manager, default detected), `SPINE_FLAKE`
+(default host flake directory), `SPINE_HOME` (clone dir, default `~/.spine`),
+`SPINE_DRY_RUN` (1 = `--dry-run`).
+
+Platform dispatch:
+
+| Platform | Command | `spine test` |
+|----------|---------|--------------|
+| nixos | `nixos-rebuild` | `nixos-rebuild test --sudo` (boot entry unchanged) |
+| home-manager | `home-manager` | `home-manager build`, then run `<result>/activate` |
+| darwin | `darwin-rebuild` | unsupported (no test mode); use `spine dev` to build only |
+
+Flake references are always `path:DIR#HOST` (never a bare directory), so uncommitted and
+untracked files in the host flake and the clones are seen by the build.
+
+The CLI does not bundle `nixos-rebuild`, `home-manager` or `darwin-rebuild`: it calls the
+ones on PATH. `switch`, `update` and `status` are not part of it; they belong to Phase 12.
+The CLI and `modules/cli.nix` carry no secret tooling; `checks.no-secret-refs` covers
+`modules/cli.nix`, and `cli/` is covered by a grep gate (see the phase 04.1 plan 05).
+
 <!-- GSD:conventions-start source:CONVENTIONS.md -->
 ## Conventions
 
