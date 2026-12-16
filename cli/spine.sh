@@ -142,7 +142,126 @@ spine_home() {
   echo "$r"
 }
 
-cmd_dev() { die "dev: not implemented"; }
+# rebuild MODE DIR HOST ARGS...: run the platform command against path:DIR#HOST.
+rebuild() {
+  local mode=$1 dir=$2 host=$3
+  shift 3
+  local -a extra=()
+  if [ "$mode" = test ] && [ "$(platform)" = nixos ]; then
+    extra+=(--sudo)
+  fi
+  run "$(platform_cmd)" "$mode" --flake "path:$dir#$host" "${extra[@]}" "$@" --no-write-lock-file
+}
+
+# test_flow DIR HOST [--override-input NAME path:DIR]...: build and activate
+# without touching the boot entry. Shared by `spine test` and `dev --activate`.
+test_flow() {
+  local dir=$1 host=$2
+  shift 2
+  case "$(platform)" in
+    nixos) rebuild test "$dir" "$host" "$@" ;;
+    home-manager)
+      local out
+      out=$(mktemp -d)
+      run home-manager build --flake "path:$dir#$host" "$@" --no-write-lock-file -o "$out/result"
+      run "$out/result/activate"
+      rm -rf -- "$out"
+      ;;
+    darwin) die "darwin-rebuild has no test mode; use 'spine dev' (without --activate) to build only" ;;
+  esac
+}
+
+cmd_dev() {
+  local activate=0 name=""
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --activate) activate=1 ;;
+      --dry-run) DRY_RUN=1 ;;
+      --host)
+        [ $# -ge 2 ] || die "--host needs a NAME"
+        HOST_OPT=$2
+        shift
+        ;;
+      --flake)
+        [ $# -ge 2 ] || die "--flake needs a DIR"
+        FLAKE_OPT=$2
+        shift
+        ;;
+      --)
+        shift
+        break
+        ;;
+      -*) die "dev: unknown option '$1' (see: spine dev --help)" ;;
+      *)
+        [ -z "$name" ] || die "dev: only one <name> allowed (got '$name' and '$1')"
+        name=$1
+        ;;
+    esac
+    shift
+  done
+  if [ -z "$name" ] && [ $# -gt 0 ]; then
+    name=$1
+    shift
+  fi
+  if [ -z "$name" ]; then
+    usage_dev >&2
+    exit 2
+  fi
+  [ $# -eq 0 ] || die "dev: unexpected argument '$1'"
+  if ! [[ $name =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || [[ $name == *..* ]]; then
+    die "dev: invalid name '$name' (letters, digits, '.', '_', '-'; no '/', no '..', no leading '-')"
+  fi
+
+  local fdir host url home dest mode=build
+  fdir=$(flake_dir)
+  host=$(host_name)
+  home=$(spine_home)
+  dest=$home/$name
+
+  if [ "$name" = hosts ]; then
+    url=$(git -C "$fdir" remote get-url origin 2>/dev/null || true)
+    [ -n "$url" ] || url=git@github.com:shmul95/hosts.git
+  else
+    local meta node orig type
+    meta=$(nix flake metadata --json "path:$fdir")
+    node=$(jq -r --arg n "$name" '.locks.nodes.root.inputs[$n] | if type == "string" then . else empty end' <<<"$meta")
+    if [ -z "$node" ]; then
+      {
+        echo "spine: unknown input '$name'. Known inputs:"
+        { jq -r '.locks.nodes.root.inputs | keys[]' <<<"$meta"; echo hosts; } | sort -u | jq -R '"  " + .' -r
+      } >&2
+      exit 1
+    fi
+    orig=$(jq -c --arg n "$node" '.locks.nodes[$n].original // empty' <<<"$meta")
+    [ -n "$orig" ] || die "dev: input '$name' has no original source in the lock"
+    type=$(jq -r '.type' <<<"$orig")
+    case "$type" in
+      github) url="git@github.com:$(jq -r '.owner' <<<"$orig")/$(jq -r '.repo' <<<"$orig").git" ;;
+      git) url=$(jq -r '.url' <<<"$orig") ;;
+      *) die "dev: input '$name' has unsupported source type '$type' (only github and git)" ;;
+    esac
+  fi
+
+  if [ ! -e "$dest" ]; then
+    run mkdir -p -- "$home"
+    run git clone -- "$url" "$dest"
+  else
+    echo "reusing existing clone: $dest"
+  fi
+
+  if [ "$name" = hosts ]; then
+    fdir=$dest
+    if [ "$activate" = 1 ]; then
+      test_flow "$fdir" "$host"
+    else
+      rebuild "$mode" "$fdir" "$host"
+    fi
+  elif [ "$activate" = 1 ]; then
+    test_flow "$fdir" "$host" --override-input "$name" "path:$dest"
+  else
+    rebuild "$mode" "$fdir" "$host" --override-input "$name" "path:$dest"
+  fi
+}
 cmd_gc() {
   while [ $# -gt 0 ]; do
     case "$1" in

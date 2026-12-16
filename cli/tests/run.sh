@@ -13,13 +13,13 @@ export GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.invalid
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=protocol.file.allow GIT_CONFIG_VALUE_0=always
 export SPINE_BIN="bash -euo pipefail $SPINE_SH"
+export STUB_BASH=$BASH
 export STUB_LOG=$T/stub.log
 export STUB_METADATA=$T/metadata.json
 export STUB_BUILD_FAIL_FILE=$T/build-fails
 
 for s in nixos-rebuild darwin-rebuild home-manager nix; do
-  cat >"$T/stubs/$s" <<'EOF'
-#!/usr/bin/env bash
+  { echo "#!$BASH"; cat <<'EOF'
 name=$(basename "$0")
 echo "$name $*" >> "$STUB_LOG"
 if [ "$name" = nix ] && [ "${1:-}" = flake ] && [ "${2:-}" = metadata ]; then
@@ -31,7 +31,7 @@ if [ "$name" = home-manager ] && [ "${1:-}" = build ]; then
   while [ $# -gt 0 ]; do
     if [ "$1" = -o ]; then
       mkdir -p "$2"
-      printf '#!/usr/bin/env bash\necho ACTIVATE >> "$STUB_LOG"\n' > "$2/activate"
+      printf '#!%s\necho ACTIVATE >> "$STUB_LOG"\n' "$STUB_BASH" > "$2/activate"
       chmod +x "$2/activate"
     fi
     shift
@@ -39,6 +39,7 @@ if [ "$name" = home-manager ] && [ "${1:-}" = build ]; then
 fi
 exit 0
 EOF
+  } >"$T/stubs/$s"
   chmod +x "$T/stubs/$s"
 done
 export PATH=$T/stubs:$PATH
