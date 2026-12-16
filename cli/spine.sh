@@ -143,7 +143,64 @@ spine_home() {
 }
 
 cmd_dev() { die "dev: not implemented"; }
-cmd_gc() { die "gc: not implemented"; }
+cmd_gc() {
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --dry-run) DRY_RUN=1 ;;
+      *) die "gc: unknown argument '$1' (see: spine gc --help)" ;;
+    esac
+    shift
+  done
+
+  local home d name real kept=0 reason top n
+  home=$(spine_home)
+  if [ ! -d "$home" ]; then
+    echo "nothing to clean ($home does not exist)"
+    return 0
+  fi
+
+  shopt -s nullglob dotglob
+  for d in "$home"/*; do
+    name=$(basename "$d")
+    reason=""
+    if [ -L "$d" ]; then
+      reason="symlink (not removed)"
+    elif [ ! -d "$d" ]; then
+      reason="not a directory"
+    else
+      real=$(realpath -- "$d")
+      top=$(git -C "$d" rev-parse --show-toplevel 2>/dev/null || true)
+      if [ -z "$top" ] || [ "$(realpath -- "$top")" != "$real" ]; then
+        reason="not a git repository"
+      elif [ -n "$(git -C "$d" status --porcelain 2>/dev/null)" ]; then
+        reason="uncommitted changes"
+      elif ! n=$(git -C "$d" rev-list --count HEAD --not --remotes 2>/dev/null); then
+        reason="cannot determine push state"
+      elif [ "$n" -gt 0 ]; then
+        reason="unpushed commits"
+      else
+        case "$real" in
+          "$home"/*) ;;
+          *) reason="outside $home (not removed)" ;;
+        esac
+      fi
+    fi
+    if [ -n "$reason" ]; then
+      echo "kept: $name ($reason)"
+      kept=$((kept + 1))
+    else
+      run rm -rf -- "$d"
+      if [ "$DRY_RUN" = 1 ]; then echo "would remove: $name"; else echo "removed: $name"; fi
+    fi
+  done
+  shopt -u nullglob dotglob
+
+  if [ "$kept" -gt 0 ]; then
+    echo "$kept kept"
+    return 1
+  fi
+  return 0
+}
 cmd_test() { die "test: not implemented"; }
 
 main() {
