@@ -119,6 +119,39 @@ config for this class (no hardware, services, secrets, cascade). Hosts pair modu
 needs, e.g. hermes-agent's nixosModule, themselves; `checks.nixos-class` does the same in a
 fixture. `checks.no-secret-refs` bans agenix/age.secrets/sops in modules/*.nix except checks.nix.
 
+## settings composer
+
+A generic registry of JSON settings fragments for one shared agent settings file. A pack (or a
+host) contributes a fragment; spine names no pack and never enables the composer itself (hosts
+do). Module: `modules/settings-composer.nix`, merge core `_settings-merge.nix`, installer
+`_settings-install.nix`.
+
+| Option (`programs.agentConfig`) | Default | Meaning |
+|---|---|---|
+| `enable` | `false` | off writes nothing and touches nothing |
+| `settings` | `{}` | fragment name -> JSON attrset |
+| `userOverrides` | `{}` | applied last, may override any key silently |
+| `mergeKeys` | `[]` | top-level keys deep-merged: attrsets recursively, lists concatenated |
+| `configDir` | `.claude` | relative to the home directory |
+
+Merge: fragments in lexicographic order of fragment name, then `userOverrides`. A top-level key set
+by two fragments fails evaluation with an assertion naming the key and both fragments, unless the
+key is in `mergeKeys`. Enabled with no fragments renders `{}` merged with `userOverrides`.
+
+Write: `home.activation.spineSettings` runs `spine-settings-install`, which installs
+`<configDir>/settings.json` as a REAL file (atomic rename, never `home.file`), so the client can
+still edit it. The sha256 of the last write lives in `<configDir>/.spine-settings.sha256`; if the
+current file differs from it (or no hash is recorded), it is first copied to
+`settings.json.user-edit-<timestamp>.<pid>`. Identical content is a no-op; a symlink at the target
+is replaced, never written through. WARNING: the JSON passes through the world-readable Nix store,
+so fragments must never carry credentials.
+
+Tests: `checks.settings-composer` (eval), `checks.settings-composer-activation` (installer in a
+temp HOME), `checks.settings-composer-audit` (grep gate: no pack or secret-tooling names in the
+composer files; default enable is false), and `tests/claude-reads-settings.sh` (manual probe with
+the real `claude --settings`; needs the existing login, hashes `~/.claude/settings.json` before and
+after).
+
 ## spine CLI
 
 `spine` is a local workflow CLI for iterating on an ecosystem input against a host flake.

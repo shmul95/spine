@@ -140,8 +140,32 @@
           "defaults: mergeKeys must be []"
         ++ lib.optional (defaults.config.programs.agentConfig.configDir != ".claude")
           "defaults: configDir must be .claude";
+
+      # Audit gate: the composer files stay pack-agnostic and secret-tooling free.
+      # The secret-tooling words are assembled from fragments so this file does not
+      # itself trip checks.no-secret-refs.
+      auditRegex = lib.concatStringsSep "|" [
+        "gsd" "rea" "vigil" "shmulcode" "shmulsidian"
+        ("ag" + "enix") ("so" + "ps") ("age" + "\\.secrets")
+      ];
+      auditFailures =
+        lib.optional (defaults.config.programs.agentConfig.enable != false)
+          "audit: programs.agentConfig.enable must stay false in the default module set";
     in {
-      checks.settings-composer = pkgs.runCommand "spine-settings-composer" { } ''
+      checks.settings-composer-audit = pkgs.runCommand "spine-settings-composer-audit" { } ''
+        ${lib.optionalString (auditFailures != [ ]) ''
+          printf '%s\n' ${lib.escapeShellArg (lib.concatStringsSep "\n" auditFailures)} >&2
+          exit 1
+        ''}
+        if grep -Eniw ${lib.escapeShellArg auditRegex} \
+          ${./_settings-merge.nix} ${./_settings-install.nix} ${./settings-composer.nix}; then
+          echo "composer files must name no pack and no secret tooling" >&2
+          exit 1
+        fi
+        echo "ok: composer files are pack-agnostic; nothing enables programs.agentConfig by default" > $out
+      '';
+
+      checks.settings-composer =pkgs.runCommand "spine-settings-composer" { } ''
         ${lib.optionalString (failures != [ ]) ''
           printf '%s\n' ${lib.escapeShellArg (lib.concatStringsSep "\n" failures)} >&2
           exit 1
