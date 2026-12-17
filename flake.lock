@@ -513,20 +513,26 @@
     "shmulcode": {
       "inputs": {
         "flake-parts": "flake-parts_3",
+        "gsd": [
+          "gsd"
+        ],
         "home-manager": [
           "home-manager"
         ],
         "import-tree": "import-tree_4",
         "nixpkgs": [
           "nixpkgs"
+        ],
+        "rea": [
+          "rea"
         ]
       },
       "locked": {
-        "lastModified": 1794533935,
-        "narHash": "sha256-I18+A2CHFTlaBV8rs4Ho1m6upRmX5Zf4oBz/JgZK0Sk=",
+        "lastModified": 1797476906,
+        "narHash": "sha256-ur4FDaJKpgLEsLTmq2b6R4AzZJlgzBZQFfIt1nb4QbQ=",
         "owner": "shmul95",
         "repo": "shmulcode",
-        "rev": "097cdaba29fcb08c61b9fdf66009e9f7afbb591c",
+        "rev": "5a4f8a7892d9deaf1c563544b7e4572d5a18bb31",
         "type": "github"
       },
       "original": {
