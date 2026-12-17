@@ -113,3 +113,29 @@ mk_hosts_clone() {
 gate_clean() {
   ! { grep -v "^ *#" "$1" | grep -E "(^|[^-[:alnum:]_])sudo\b|\bsed\b|\bawk\b|git (commit|add|push)" >/dev/null; }
 }
+
+# rev40 C: a 40-char fake rev made of the hex digit C.
+rev40() { printf '%s' "$1" | tr -d '\n' | { read -r c; printf "${c}%.0s" $(seq 40); }; }
+
+# mk_nix_stub DIR: stub `nix` in DIR (put DIR first on PATH). Appends argv to
+# $STUB_LOG. `flake update ... --flake F`: exits 1 untouched when STUB_NIX_FAIL=1,
+# else rewrites F/flake.lock: gsd node rev from STUB_NEW_GSD, spine node rev from
+# STUB_NEW_SPINE (each only when set). Everything else exits 0.
+mk_nix_stub() {
+  mkdir -p "$1"
+  {
+    echo "#!$BASH"
+    cat <<'STUB'
+echo "nix $*" >> "$STUB_LOG"
+[ "${1:-}" = flake ] && [ "${2:-}" = update ] || exit 0
+[ "${STUB_NIX_FAIL:-0}" = 1 ] && exit 1
+f=""
+while [ $# -gt 0 ]; do [ "$1" = --flake ] && f=$2; shift; done
+jq --arg g "${STUB_NEW_GSD:-}" --arg s "${STUB_NEW_SPINE:-}" '
+  (if $g != "" then .nodes.gsd.locked.rev = $g else . end)
+  | (if $s != "" then .nodes.spine.locked.rev = $s else . end)' "$f/flake.lock" > "$f/flake.lock.new"
+mv "$f/flake.lock.new" "$f/flake.lock"
+STUB
+  } >"$1/nix"
+  chmod +x "$1/nix"
+}

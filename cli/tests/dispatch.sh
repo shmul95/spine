@@ -49,6 +49,13 @@ case_switch_help() {
   $SPINE_BIN switch --help | grep -q configurationRevision
 }
 
+case_help_lists_update() {
+  $SPINE_BIN --help | grep -E "^  update " >/dev/null
+}
+case_update_help() {
+  $SPINE_BIN update --help | grep -q all-or-nothing
+}
+
 for c in $(declare -F | awk '{print $3}' | grep '^case_'); do
   if "$c"; then ok "$c"; else bad "$c"; fi
 done

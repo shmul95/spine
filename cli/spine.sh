@@ -16,6 +16,7 @@ Commands:
   test         Build and activate the host without touching the boot entry
   status       Show locked pack revisions vs the latest upstream (all-or-nothing updates)
   switch       Build and activate from the pushed remote (refuses dirty or unpushed)
+  update       Refresh the spine input (and its packs) in the host lock; never commits
 
 Global flags:
   --host NAME    Host to build (default: hostname)
@@ -624,6 +625,100 @@ cmd_status() {
   fi
 }
 
+usage_update() {
+  cat <<'USAGE'
+Usage: spine [--host NAME] [--flake DIR] update [--repo DIR] [--switch] [--dry-run]
+
+Run `nix flake update spine --flake DIR` in the host flake directory, then
+print `spine: OLD -> NEW` and one `name: OLD -> NEW` line per pack input
+(gsd, rea, shmulcode, ...) whose locked rev changed, or `already up to date`.
+Pack inputs ride spine's lock, so updating the spine input refreshes them too.
+--repo is an alias of --flake.
+
+Granularity is all-or-nothing: you take spine and every pack it pins together.
+Escape hatch: pin that input in spine (inputs.<name>.url = "...?rev=<sha>")
+and update again; spine never updates a single pack on its own.
+
+Spine never commits, pushes or switches for you. After reviewing the diff,
+commit and push flake.lock yourself. --switch then runs `spine switch`, but
+only when flake.lock is committed and every commit is pushed (else exit 1).
+--dry-run only prints the nix command; the lock is untouched.
+USAGE
+}
+
+# lock_spine_rev LOCK: locked rev of the node the root `spine` input resolves to.
+lock_spine_rev() {
+  jq -r "$JQ_RES"'. as $root | res($root.nodes; $root.nodes.root.inputs.spine; 0) as $n
+    | if $n == null then "" else ($root.nodes[$n].locked.rev // "") end' "$1"
+}
+
+cmd_update() {
+  local do_switch=0
+  local -a switch_args=()
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --dry-run) DRY_RUN=1 ;;
+      --switch) do_switch=1 ;;
+      --host)
+        [ $# -ge 2 ] || die "--host needs a NAME"
+        HOST_OPT=$2
+        shift
+        ;;
+      --flake | --repo)
+        [ $# -ge 2 ] || die "$1 needs a DIR"
+        FLAKE_OPT=$2
+        shift
+        ;;
+      *) die "update: unknown argument '$1' (see: spine update --help)" ;;
+    esac
+    shift
+  done
+
+  local fdir lock
+  fdir=$(flake_dir)
+  lock=$(lock_file)
+
+  if [ "$DRY_RUN" = 1 ]; then
+    run nix flake update spine --flake "$fdir"
+    return 0
+  fi
+
+  local before_sp before_in after_sp after_in
+  before_sp=$(lock_spine_rev "$lock")
+  before_in=$(lock_spine_inputs "$lock")
+  nix flake update spine --flake "$fdir" || die "update: nix flake update failed"
+  after_sp=$(lock_spine_rev "$lock")
+  after_in=$(lock_spine_inputs "$lock")
+
+  local -A old=()
+  local n r changed=0 o
+  while IFS=$'\t' read -r n _ r _; do
+    [ -n "$n" ] && old[$n]=$r
+  done <<<"$before_in"
+
+  if [ "$before_sp" != "$after_sp" ]; then
+    echo "spine: ${before_sp:0:12} -> ${after_sp:0:12}"
+    changed=1
+  fi
+  while IFS=$'\t' read -r n _ r _; do
+    [ -n "$n" ] || continue
+    o=${old[$n]:-}
+    if [ "$o" != "$r" ]; then
+      echo "$n: ${o:0:12} -> ${r:0:12}"
+      changed=1
+    fi
+  done <<<"$after_in"
+  [ "$changed" = 1 ] || echo "already up to date"
+  echo "all-or-nothing: spine and its packs update together; pin an input in spine to hold it back"
+
+  if [ "$do_switch" = 1 ]; then
+    [ -z "$(git -C "$fdir" status --porcelain -- flake.lock 2>/dev/null)" ] &&
+      [ "$(git -C "$fdir" rev-list --count HEAD --not --remotes 2>/dev/null || echo 1)" = 0 ] ||
+      die "not switching: commit and push the updated lock first (spine never commits or pushes)"
+    cmd_switch "${switch_args[@]}"
+  fi
+}
+
 main() {
   # Global flags up to the subcommand.
   while [ $# -gt 0 ]; do
@@ -658,7 +753,7 @@ main() {
   local cmd=$1
   shift
   case "$cmd" in
-    dev | gc | test | status | switch)
+    dev | gc | test | status | switch | update)
       local a
       for a in "$@"; do
         if [ "$a" = -h ] || [ "$a" = --help ]; then
