@@ -99,7 +99,7 @@ case_switch_after_commit_and_push() {
   : >"$STUB_LOG"
   up --switch
   [ "$RC" -eq 0 ] &&
-    grep -qx "nixos-rebuild switch --flake github:shmul95/hosts#testhost --refresh --sudo" "$STUB_LOG"
+    grep -qx "nixos-rebuild switch --flake git+ssh://git@github.com/shmul95/hosts?rev=.*#testhost --sudo" "$STUB_LOG"
 }
 case_switch_refuses_unpushed() {
   setup

@@ -373,9 +373,9 @@ clone. Refuses (nothing is committed or pushed for you) when the tree is dirty
 (untracked files included), has unpushed commits, is not a git clone, is on a
 detached HEAD, or when local HEAD differs from `git ls-remote origin <branch>`.
 Prints "commit: <sha>", then runs:
-  nixos         nixos-rebuild switch --flake github:OWNER/REPO#HOST --refresh --sudo
-  darwin        darwin-rebuild switch --flake github:OWNER/REPO#HOST --refresh
-  home-manager  home-manager switch --flake github:OWNER/REPO#HOST --refresh
+  nixos         nixos-rebuild switch --flake git+ssh://git@github.com/OWNER/REPO?rev=COMMIT#HOST --sudo
+  darwin        darwin-rebuild switch --flake git+ssh://git@github.com/OWNER/REPO?rev=COMMIT#HOST
+  home-manager  home-manager switch --flake git+ssh://git@github.com/OWNER/REPO?rev=COMMIT#HOST
 OWNER/REPO come from the origin url (github only). Host: --host, then
 $SPINE_HOST, then hostname. The commit must already be pushed: Nix fetches the
 GitHub tarball, not your working tree.
@@ -448,9 +448,9 @@ cmd_switch() {
 
   echo "commit: $head"
   if [ "$plat" = nixos ]; then
-    run "$(platform_cmd)" switch --flake "github:$owner/$repo#$host" --refresh --sudo
+    run "$(platform_cmd)" switch --flake "git+ssh://git@github.com/$owner/$repo?rev=$head#$host" --sudo
   else
-    run "$(platform_cmd)" switch --flake "github:$owner/$repo#$host" --refresh
+    run "$(platform_cmd)" switch --flake "git+ssh://git@github.com/$owner/$repo?rev=$head#$host"
   fi
 }
 

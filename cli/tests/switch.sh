@@ -30,22 +30,23 @@ clean_check() {
   [ "$RC" -eq 0 ] || return 1
   head=$(git -C "$H" rev-parse HEAD)
   exp=$head
+  want=${want//@HEAD@/$head}
   [ -n "${STUB_FORCE_REMOTE_MISMATCH:-}" ] && exp=$(printf '%040d' 1)
   echo "$OUT" | grep -qx "commit: $exp" || return 1
   [ "$(cat "$STUB_LOG")" = "$want" ]
 }
 
 case_nixos() {
-  clean_check nixos "nixos-rebuild switch --flake github:shmul95/hosts#testhost --refresh --sudo"
+  clean_check nixos "nixos-rebuild switch --flake git+ssh://git@github.com/shmul95/hosts?rev=@HEAD@#testhost --sudo"
 }
 case_darwin() {
-  clean_check darwin "darwin-rebuild switch --flake github:shmul95/hosts#testhost --refresh"
+  clean_check darwin "darwin-rebuild switch --flake git+ssh://git@github.com/shmul95/hosts?rev=@HEAD@#testhost"
 }
 case_home_manager() {
-  clean_check home-manager "home-manager switch --flake github:shmul95/hosts#testhost --refresh"
+  clean_check home-manager "home-manager switch --flake git+ssh://git@github.com/shmul95/hosts?rev=@HEAD@#testhost"
 }
 case_negative_control_commit_assertion_live() {
-  ! STUB_FORCE_REMOTE_MISMATCH=1 clean_check nixos "nixos-rebuild switch --flake github:shmul95/hosts#testhost --refresh --sudo"
+  ! STUB_FORCE_REMOTE_MISMATCH=1 clean_check nixos "nixos-rebuild switch --flake git+ssh://git@github.com/shmul95/hosts?rev=@HEAD@#testhost --sudo"
 }
 
 # refuse HINT: assert exit 1, no rebuild line, and (when HINT) 'commit' in stderr.
@@ -118,7 +119,7 @@ case_https_origin_parsed() {
   export GIT_CONFIG_VALUE_2="https://github.com/"
   git -C "$H" update-ref refs/remotes/origin/main HEAD
   sw
-  [ "$RC" -eq 0 ] && grep -q 'github:shmul95/hosts#testhost' "$STUB_LOG"
+  [ "$RC" -eq 0 ] && grep -q "git+ssh://git@github.com/shmul95/hosts?rev=.*#testhost" "$STUB_LOG"
 }
 
 case_local_dirty() {
