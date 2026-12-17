@@ -25,6 +25,21 @@
     shmulcode.url = "github:shmul95/shmulcode";
     shmulcode.inputs.nixpkgs.follows = "nixpkgs";
     shmulcode.inputs.home-manager.follows = "home-manager";
+    shmulcode.inputs.gsd.follows = "gsd";
+    shmulcode.inputs.rea.follows = "rea";
+
+    # Packs live here so one `nix flake update gsd` (or `rea`) updates spine and
+    # shmulcode together. shmulcode owns the enable logic; spine only collapses
+    # the lock. import-tree is deliberately not followed (the packs use
+    # different, API-incompatible import-tree flakes).
+    gsd.url = "github:shmul95/get-shmul-done";
+    gsd.inputs.nixpkgs.follows = "nixpkgs";
+    gsd.inputs.home-manager.follows = "home-manager";
+    gsd.inputs.flake-parts.follows = "flake-parts";
+    rea.url = "github:shmul95/rea-pack";
+    rea.inputs.nixpkgs.follows = "nixpkgs";
+    rea.inputs.home-manager.follows = "home-manager";
+    rea.inputs.flake-parts.follows = "flake-parts";
 
     hermes-agent.url = "github:NousResearch/hermes-agent";
     hermes-agent.inputs.nixpkgs.follows = "nixpkgs";
