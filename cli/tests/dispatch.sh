@@ -30,6 +30,18 @@ case_unknown_command() {
   [ "$rc" -eq 2 ]
 }
 
+case_help_lists_status() {
+  $SPINE_BIN --help | grep -E "^  status " >/dev/null
+}
+case_status_help() {
+  $SPINE_BIN status --help | grep all-or-nothing >/dev/null
+}
+case_status_bogus_flag() {
+  local rc
+  $SPINE_BIN status --bogus >/dev/null 2>&1 && rc=0 || rc=$?
+  [ "$rc" -ne 0 ]
+}
+
 for c in $(declare -F | awk '{print $3}' | grep '^case_'); do
   if "$c"; then ok "$c"; else bad "$c"; fi
 done

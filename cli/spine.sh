@@ -370,6 +370,7 @@ PACK_INPUTS=(gsd rea shmulcode shmulvim tshmux zshmul vigil-tmux djinn hermes-sh
 
 # jq: resolve a node name or a follows path (array, walked from root,
 # recursively, depth guard 10) to a node name; null if it cannot be resolved.
+# shellcheck disable=SC2016
 JQ_RES='
 def res($nodes; $t; $d):
   if $d > 10 then null

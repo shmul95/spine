@@ -16,6 +16,7 @@ setup() {
   : >"$HF/flake.nix"
   echo '{}' >"$HF/flake.lock"
   # A sudo stub that records any direct use: spine must never call it.
+  # shellcheck disable=SC2016
   printf '#!%s\necho "sudo $*" >> "$STUB_LOG"\n' "$BASH" >"$T/stubs/sudo"
   chmod +x "$T/stubs/sudo"
 }
