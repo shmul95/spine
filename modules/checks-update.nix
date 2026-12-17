@@ -16,12 +16,12 @@
         body=$(grep -v '^ *#' "$f") || return 1
 
         # triggers: schedule + workflow_dispatch, nothing else
-        printf '%s\n' "$body" | grep -Eq '^  schedule:' || { echo "no schedule trigger" >&2; return 1; }
-        printf '%s\n' "$body" | grep -Eq '^  workflow_dispatch:' || { echo "no workflow_dispatch trigger" >&2; return 1; }
-        if printf '%s\n' "$body" | grep -Eq '^ *(pull_request|pull_request_target|push):'; then
+        printf '%s\n' "$body" | grep -E '^  schedule:' >/dev/null || { echo "no schedule trigger" >&2; return 1; }
+        printf '%s\n' "$body" | grep -E '^  workflow_dispatch:' >/dev/null || { echo "no workflow_dispatch trigger" >&2; return 1; }
+        if printf '%s\n' "$body" | grep -E '^ *(pull_request|pull_request_target|push):' >/dev/null; then
           echo "forbidden pull_request/push trigger" >&2; return 1
         fi
-        if printf '%s\n' "$body" | grep -Eq 'gh pr |pull-requests: *write'; then
+        if printf '%s\n' "$body" | grep -E 'gh pr |pull-requests: *write' >/dev/null; then
           echo "PR creation / pull-requests write present" >&2; return 1
         fi
 
@@ -31,29 +31,29 @@
         publish=$(printf '%s\n' "$body" | awk '/^  publish:/{p=1; next} p && /^  [A-Za-z_-]+:/{p=0} p')
         n=$(printf '%s\n' "$publish" | grep -c 'contents: write' || true)
         [ "$n" = 1 ] || { echo "contents: write is not inside the publish job" >&2; return 1; }
-        printf '%s\n' "$body" | grep -Eq '^permissions:' || { echo "no top-level permissions" >&2; return 1; }
-        printf '%s\n' "$body" | grep -Eq '^  contents: read$' || { echo "top-level contents: read missing" >&2; return 1; }
+        printf '%s\n' "$body" | grep -E '^permissions:' >/dev/null || { echo "no top-level permissions" >&2; return 1; }
+        printf '%s\n' "$body" | grep -E '^  contents: read$' >/dev/null || { echo "top-level contents: read missing" >&2; return 1; }
 
         # every uses: pinned to a 40-hex SHA
         n=$(printf '%s\n' "$body" | grep -Ec '^ *-? *uses:' || true)
         [ "$n" -gt 0 ] || { echo "no uses: lines found" >&2; return 1; }
-        if printf '%s\n' "$body" | grep -E '^ *-? *uses:' | grep -Evq '@[0-9a-f]{40}( |$)'; then
+        if printf '%s\n' "$body" | grep -E '^ *-? *uses:' | grep -Ev '@[0-9a-f]{40}( |$)' >/dev/null; then
           echo "unpinned uses:" >&2; return 1
         fi
-        if printf '%s\n' "$body" | grep -Eq 'persist-credentials: *true'; then
+        if printf '%s\n' "$body" | grep -E 'persist-credentials: *true' >/dev/null; then
           echo "persist-credentials: true" >&2; return 1
         fi
 
         # verify matrix covers both arches and builds checks explicitly
-        printf '%s\n' "$body" | grep -q 'ubuntu-24.04-arm' || { echo "no aarch64 runner" >&2; return 1; }
-        printf '%s\n' "$body" | grep -q 'ubuntu-latest' || { echo "no x86_64 runner" >&2; return 1; }
-        printf '%s\n' "$body" | grep -q 'builtins.attrNames' || { echo "no attrNames enumeration" >&2; return 1; }
-        printf '%s\n' "$body" | grep -q 'nix build ".#checks.' || { echo "no explicit per-check build" >&2; return 1; }
+        printf '%s\n' "$body" | grep 'ubuntu-24.04-arm' >/dev/null || { echo "no aarch64 runner" >&2; return 1; }
+        printf '%s\n' "$body" | grep 'ubuntu-latest' >/dev/null || { echo "no x86_64 runner" >&2; return 1; }
+        printf '%s\n' "$body" | grep 'builtins.attrNames' >/dev/null || { echo "no attrNames enumeration" >&2; return 1; }
+        printf '%s\n' "$body" | grep 'nix build ".#checks.' >/dev/null || { echo "no explicit per-check build" >&2; return 1; }
 
         # publish aborts when main moved since the candidate base
-        printf '%s\n' "$publish" | grep -q 'git rev-parse origin/main' || { echo "no base comparison in publish" >&2; return 1; }
-        printf '%s\n' "$publish" | grep -q 'needs: *\[candidate, verify\]' \
-          || printf '%s\n' "$body" | grep -q 'needs: \[candidate, verify\]' \
+        printf '%s\n' "$publish" | grep 'git rev-parse origin/main' >/dev/null || { echo "no base comparison in publish" >&2; return 1; }
+        printf '%s\n' "$publish" | grep 'needs: *\[candidate, verify\]' >/dev/null \
+          || printf '%s\n' "$body" | grep 'needs: \[candidate, verify\]' >/dev/null \
           || { echo "publish must need candidate and verify" >&2; return 1; }
         return 0
       }
