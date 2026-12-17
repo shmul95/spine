@@ -42,6 +42,13 @@ case_status_bogus_flag() {
   [ "$rc" -ne 0 ]
 }
 
+case_help_lists_switch() {
+  $SPINE_BIN --help | grep -E "^  switch " >/dev/null
+}
+case_switch_help() {
+  $SPINE_BIN switch --help | grep -q configurationRevision
+}
+
 for c in $(declare -F | awk '{print $3}' | grep '^case_'); do
   if "$c"; then ok "$c"; else bad "$c"; fi
 done

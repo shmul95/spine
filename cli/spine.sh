@@ -15,6 +15,7 @@ Commands:
   gc           Remove clean, fully pushed clones under ~/.spine
   test         Build and activate the host without touching the boot entry
   status       Show locked pack revisions vs the latest upstream (all-or-nothing updates)
+  switch       Build and activate from the pushed remote (refuses dirty or unpushed)
 
 Global flags:
   --host NAME    Host to build (default: hostname)
@@ -106,6 +107,8 @@ platform_cmd() {
 host_name() {
   if [ -n "$HOST_OPT" ]; then
     echo "$HOST_OPT"
+  elif [ -n "${SPINE_HOST:-}" ]; then
+    echo "$SPINE_HOST"
   else
     hostname
   fi
@@ -360,6 +363,96 @@ cmd_test() {
   test_flow "$fdir" "$host" "${ov[@]}"
 }
 
+usage_switch() {
+  cat <<'USAGE'
+Usage: spine [--host NAME] [--flake DIR] switch [--local] [--dry-run]
+
+Build and activate the host from the pushed GitHub remote of the host flake
+clone. Refuses (nothing is committed or pushed for you) when the tree is dirty
+(untracked files included), has unpushed commits, is not a git clone, is on a
+detached HEAD, or when local HEAD differs from `git ls-remote origin <branch>`.
+Prints "commit: <sha>", then runs:
+  nixos         nixos-rebuild switch --flake github:OWNER/REPO#HOST --refresh --sudo
+  darwin        darwin-rebuild switch --flake github:OWNER/REPO#HOST --refresh
+  home-manager  home-manager switch --flake github:OWNER/REPO#HOST --refresh
+OWNER/REPO come from the origin url (github only). Host: --host, then
+$SPINE_HOST, then hostname. The commit must already be pushed: Nix fetches the
+GitHub tarball, not your working tree.
+--local builds path:DIR#HOST with --no-write-lock-file (offline, dirty tree ok).
+Recording the commit in system.configurationRevision is a hosts-side concern.
+USAGE
+}
+
+cmd_switch() {
+  local local_only=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --dry-run) DRY_RUN=1 ;;
+      --local) local_only=1 ;;
+      --host)
+        [ $# -ge 2 ] || die "--host needs a NAME"
+        HOST_OPT=$2
+        shift
+        ;;
+      --flake)
+        [ $# -ge 2 ] || die "--flake needs a DIR"
+        FLAKE_OPT=$2
+        shift
+        ;;
+      *) die "switch: unknown argument '$1' (see: spine switch --help)" ;;
+    esac
+    shift
+  done
+
+  local fdir host plat
+  fdir=$(flake_dir)
+  host=$(host_name)
+  plat=$(platform)
+
+  if [ "$local_only" = 1 ]; then
+    if [ "$plat" = nixos ]; then
+      run "$(platform_cmd)" switch --flake "path:$fdir#$host" --no-write-lock-file --sudo
+    else
+      run "$(platform_cmd)" switch --flake "path:$fdir#$host" --no-write-lock-file
+    fi
+    return 0
+  fi
+
+  local top
+  top=$(git -C "$fdir" rev-parse --show-toplevel 2>/dev/null) || die "switch: '$fdir' is not a git clone: commit and push it first (or use --local)"
+  [ "$(realpath -- "$top")" = "$fdir" ] || die "switch: '$fdir' is not a git clone root: commit and push it first (or use --local)"
+  [ -z "$(git -C "$fdir" status --porcelain --untracked-files=all)" ] || die "switch: uncommitted changes: commit them and push (spine never commits for you)"
+  local branch head
+  branch=$(git -C "$fdir" symbolic-ref --short HEAD 2>/dev/null) || die "switch: detached HEAD: check out a branch, commit and push"
+  head=$(git -C "$fdir" rev-parse HEAD)
+  [ "$(git -C "$fdir" rev-list --count HEAD --not --remotes)" = 0 ] || die "switch: unpushed commits: push first"
+
+  local url path owner repo
+  url=$(git -C "$fdir" config --get remote.origin.url) || die "switch: no origin remote"
+  if [[ $url =~ ^git@github\.com:([^/]+)/([^/]+)$ ]] ||
+    [[ $url =~ ^ssh://git@github\.com/([^/]+)/([^/]+)$ ]] ||
+    [[ $url =~ ^https://github\.com/([^/]+)/([^/]+)$ ]]; then
+    owner=${BASH_REMATCH[1]}
+    path=${BASH_REMATCH[2]}
+    repo=${path%.git}
+  else
+    die "switch: origin '$url' is not a github url (git@github.com:o/r or https://github.com/o/r)"
+  fi
+  [[ $owner =~ ^[A-Za-z0-9._-]+$ ]] && [[ $repo =~ ^[A-Za-z0-9._-]+$ ]] || die "switch: refusing odd owner/repo in origin '$url'"
+
+  local remote
+  remote=$(timeout 60 git -C "$fdir" ls-remote origin "refs/heads/$branch" | cut -f1) || die "switch: git ls-remote origin failed"
+  [ -n "$remote" ] || die "switch: branch '$branch' is not on origin: push first"
+  [ "$remote" = "$head" ] || die "switch: local HEAD $head != remote $remote: pull or push so they match"
+
+  echo "commit: $head"
+  if [ "$plat" = nixos ]; then
+    run "$(platform_cmd)" switch --flake "github:$owner/$repo#$host" --refresh --sudo
+  else
+    run "$(platform_cmd)" switch --flake "github:$owner/$repo#$host" --refresh
+  fi
+}
+
 # ---- status: lock reading helpers (reused by update/switch) ----
 
 GITHUB_BASE=${SPINE_GITHUB_BASE:-https://github.com}
@@ -565,7 +658,7 @@ main() {
   local cmd=$1
   shift
   case "$cmd" in
-    dev | gc | test | status)
+    dev | gc | test | status | switch)
       local a
       for a in "$@"; do
         if [ "$a" = -h ] || [ "$a" = --help ]; then
