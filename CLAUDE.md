@@ -229,3 +229,28 @@ Do not make direct repo edits outside a GSD workflow unless the user explicitly 
 > Profile not yet configured. Run `/gsd-profile-user` to generate your developer profile.
 > This section is managed by `generate-claude-profile` -- do not edit manually.
 <!-- GSD:profile-end -->
+
+## pack composition (gsd, rea)
+
+The `gsd` (github:shmul95/get-shmul-done) and `rea` (github:shmul95/rea-pack) packs are
+inputs of spine AND of shmulcode. `flake.nix` collapses them with
+`shmulcode.inputs.gsd.follows = "gsd"` / `shmulcode.inputs.rea.follows = "rea"`, and the
+packs follow spine's nixpkgs, home-manager and flake-parts (import-tree is not followed).
+
+- `nix flake update gsd` (or `rea`) here updates spine and shmulcode in one lock.
+  To hold one pack back, pin that input's url.
+- shmulcode owns the cascade: `programs.shmulcode.{gsd,rea}.enable` turn on
+  `programs.gsd` / `programs.rea`. Spine has NO enable logic for either pack;
+  `checks.<system>.compose-audit` greps `modules/*.nix` (not `checks*`) for
+  `programs.(gsd|rea)`, `shmulcode.(gsd|rea)` and `(gsd|rea).enable`. Bare mentions
+  (comments, `spine update` reporting) are fine; exceptions go in `auditAllow`.
+- Spine never enables the settings composer. The host sets `programs.agentConfig.enable`
+  (the gsd pack asserts if the composer module is missing).
+- `checks.<system>.shmulcode-compose` runs spine's real composer and installer against
+  shmulcode's options: gsd on renders `statusLine`/`hooks`, off renders `{ }`, and the
+  installer removes them on flip without a user-edit backup.
+- Bump order: shmulcode's pack composition is unpushed until the user pushes it.
+  Until the lock points at that shmulcode, `shmulcode-compose` fails by design (the
+  option does not exist) and the follows lines only warn. Push shmulcode, run
+  `nix flake update shmulcode`, then push spine. Verify beforehand with
+  `--override-input shmulcode path:<worktree> --no-write-lock-file`, never commit a path lock.
