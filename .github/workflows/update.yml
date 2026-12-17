@@ -1,0 +1,173 @@
+name: Update pack locks
+
+on:
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    name: Refresh flake.lock candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      changed: ${{ steps.detect.outputs.changed }}
+      base: ${{ steps.detect.outputs.base }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            accept-flake-config = false
+
+      - name: Update pack inputs
+        run: |
+          set -euo pipefail
+          inputs=(gsd rea shmulcode)
+          if nix run nixpkgs#jq -- -e '.nodes.root.inputs["shmulsidian-pack"]' flake.lock >/dev/null; then
+            inputs+=(shmulsidian-pack)
+          fi
+          nix flake update "${inputs[@]}"
+
+      - name: Detect result
+        id: detect
+        run: |
+          set -euo pipefail
+          echo "base=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          outside=$(git diff --name-only | grep -vx flake.lock || true)
+          if [ -n "$outside" ]; then
+            echo "refusing: changes outside flake.lock: $outside" >&2
+            exit 1
+          fi
+          if git diff --quiet flake.lock; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            git diff --binary flake.lock > lock.patch
+          fi
+
+      - name: Upload patch
+        if: steps.detect.outputs.changed == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: lock-patch
+          path: lock.patch
+          if-no-files-found: error
+
+  verify:
+    name: Verify lock (${{ matrix.system }})
+    needs: candidate
+    if: needs.candidate.outputs.changed == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: x86_64-linux
+            runner: ubuntu-latest
+          - system: aarch64-linux
+            runner: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.candidate.outputs.base }}
+          persist-credentials: false
+
+      - name: Download patch
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: lock-patch
+
+      - name: Apply patch
+        run: git apply lock.patch
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+            accept-flake-config = false
+
+      - name: Assert native system
+        env:
+          SYSTEM: ${{ matrix.system }}
+        run: test "$(nix eval --impure --raw --expr builtins.currentSystem)" = "$SYSTEM"
+
+      - name: Build every check explicitly
+        env:
+          SYSTEM: ${{ matrix.system }}
+        run: |
+          set -euo pipefail
+          mapfile -t names < <(nix eval --json ".#checks.${SYSTEM}" --apply builtins.attrNames | nix run nixpkgs#jq -- -r '.[]')
+          if [ "${#names[@]}" -eq 0 ]; then
+            echo "no checks enumerated for ${SYSTEM}" >&2
+            exit 1
+          fi
+          for n in "${names[@]}"; do
+            nix build ".#checks.${SYSTEM}.${n}" --no-link --print-build-logs
+          done
+
+  publish:
+    name: Commit, tag and push lock
+    needs: [candidate, verify]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - name: Download patch
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: lock-patch
+
+      - name: Apply patch and commit
+        env:
+          BASE: ${{ needs.candidate.outputs.base }}
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          if [ "$(git rev-parse origin/main)" != "$BASE" ]; then
+            echo "main moved since the candidate was built; aborting without publishing" >&2
+            exit 1
+          fi
+          git apply lock.patch
+          changed=$(git diff --name-only)
+          if [ "$changed" != "flake.lock" ]; then
+            echo "unexpected changed paths: $changed" >&2
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: refresh pack locks" flake.lock
+          git tag "lock-$(date -u +%Y-%m-%d)"
+
+      - name: Push
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=$(git tag --points-at HEAD | grep '^lock-')
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.git" HEAD:main "$tag"

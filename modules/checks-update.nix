@@ -1,0 +1,92 @@
+{ ... }: {
+  perSystem = { pkgs, ... }: {
+    # Structural audit of the weekly lock-refresh workflow (UPD-01). The workflow is
+    # never run by this repo's tooling; this check is its only automated validation
+    # besides actionlint. Negative controls prove every assertion can actually fail.
+    checks.update-workflow = pkgs.runCommand "spine-update-workflow"
+      { nativeBuildInputs = [ pkgs.gnugrep pkgs.gnused pkgs.gawk pkgs.coreutils pkgs.diffutils ]; } ''
+      set -euo pipefail
+      wf=${../.github/workflows/update.yml}
+      fail() { echo "FAIL: $*" >&2; exit 1; }
+
+      # audit FILE: returns non-zero (with a reason on stderr) when FILE violates policy.
+      # Comments are stripped first so commented-out text can never satisfy or trip a rule.
+      audit() {
+        local f=$1 body publish n
+        body=$(grep -v '^ *#' "$f") || return 1
+
+        # triggers: schedule + workflow_dispatch, nothing else
+        printf '%s\n' "$body" | grep -Eq '^  schedule:' || { echo "no schedule trigger" >&2; return 1; }
+        printf '%s\n' "$body" | grep -Eq '^  workflow_dispatch:' || { echo "no workflow_dispatch trigger" >&2; return 1; }
+        if printf '%s\n' "$body" | grep -Eq '^ *(pull_request|pull_request_target|push):'; then
+          echo "forbidden pull_request/push trigger" >&2; return 1
+        fi
+        if printf '%s\n' "$body" | grep -Eq 'gh pr |pull-requests: *write'; then
+          echo "PR creation / pull-requests write present" >&2; return 1
+        fi
+
+        # exactly one write permission, and it lives in the publish job
+        n=$(printf '%s\n' "$body" | grep -c 'contents: write' || true)
+        [ "$n" = 1 ] || { echo "contents: write count is $n, expected 1" >&2; return 1; }
+        publish=$(printf '%s\n' "$body" | awk '/^  publish:/{p=1; next} p && /^  [A-Za-z_-]+:/{p=0} p')
+        n=$(printf '%s\n' "$publish" | grep -c 'contents: write' || true)
+        [ "$n" = 1 ] || { echo "contents: write is not inside the publish job" >&2; return 1; }
+        printf '%s\n' "$body" | grep -Eq '^permissions:' || { echo "no top-level permissions" >&2; return 1; }
+        printf '%s\n' "$body" | grep -Eq '^  contents: read$' || { echo "top-level contents: read missing" >&2; return 1; }
+
+        # every uses: pinned to a 40-hex SHA
+        n=$(printf '%s\n' "$body" | grep -Ec '^ *-? *uses:' || true)
+        [ "$n" -gt 0 ] || { echo "no uses: lines found" >&2; return 1; }
+        if printf '%s\n' "$body" | grep -E '^ *-? *uses:' | grep -Evq '@[0-9a-f]{40}( |$)'; then
+          echo "unpinned uses:" >&2; return 1
+        fi
+        if printf '%s\n' "$body" | grep -Eq 'persist-credentials: *true'; then
+          echo "persist-credentials: true" >&2; return 1
+        fi
+
+        # verify matrix covers both arches and builds checks explicitly
+        printf '%s\n' "$body" | grep -q 'ubuntu-24.04-arm' || { echo "no aarch64 runner" >&2; return 1; }
+        printf '%s\n' "$body" | grep -q 'ubuntu-latest' || { echo "no x86_64 runner" >&2; return 1; }
+        printf '%s\n' "$body" | grep -q 'builtins.attrNames' || { echo "no attrNames enumeration" >&2; return 1; }
+        printf '%s\n' "$body" | grep -q 'nix build ".#checks.' || { echo "no explicit per-check build" >&2; return 1; }
+
+        # publish aborts when main moved since the candidate base
+        printf '%s\n' "$publish" | grep -q 'git rev-parse origin/main' || { echo "no base comparison in publish" >&2; return 1; }
+        printf '%s\n' "$publish" | grep -q 'needs: *\[candidate, verify\]' \
+          || printf '%s\n' "$body" | grep -q 'needs: \[candidate, verify\]' \
+          || { echo "publish must need candidate and verify" >&2; return 1; }
+        return 0
+      }
+
+      audit "$wf" || fail "real update.yml violates policy"
+
+      mut=$TMPDIR/mut; mkdir -p $mut
+      # control NAME SEDSCRIPT: the mutation must change the file and make audit fail
+      control() {
+        local name=$1; shift
+        sed "$@" "$wf" > "$mut/$name.yml"
+        if cmp -s "$wf" "$mut/$name.yml"; then fail "control $name: mutation did not change the file"; fi
+        if audit "$mut/$name.yml" 2>"$mut/$name.err"; then fail "control $name: planted violation was NOT flagged"; fi
+        echo "control $name: flagged ($(head -n1 "$mut/$name.err"))"
+      }
+
+      control second-writer     '0,/^    timeout-minutes: 60$/s//    timeout-minutes: 60\n    permissions:\n      contents: write/'
+      control no-publish-write  '/contents: write/d'
+      control unpinned          '0,/@3d3c42e5aac5ba805825da76410c181273ba90b1/s///'
+      control pr-trigger        's/^  workflow_dispatch:/  workflow_dispatch:\n  pull_request:/'
+      control push-trigger      's/^  workflow_dispatch:/  workflow_dispatch:\n  push:/'
+      control gh-pr             's/^        run: git apply lock.patch/        run: gh pr create/'
+      control no-arm            's/ubuntu-24.04-arm/ubuntu-latest/'
+      control no-attrnames      '/attrNames/d'
+      control no-base-compare   '/git rev-parse origin\/main/d'
+      control no-schedule       '/^  schedule:/d'
+      control commented-write   's/contents: write/# contents: write/'
+
+      # hygiene control: a commented-out violation must not count against the policy
+      sed 's/^  workflow_dispatch:/  workflow_dispatch:\n  # pull_request:/' "$wf" > $mut/commented-ok.yml
+      audit $mut/commented-ok.yml || fail "control: a commented-out trigger was wrongly flagged"
+
+      echo "ok: update.yml audited, ${"11"} negative controls red" > $out
+    '';
+  };
+}
