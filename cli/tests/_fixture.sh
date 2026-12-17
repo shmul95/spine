@@ -85,3 +85,31 @@ mk_lock_old() {
 mk_lock_nospine() {
   jq -n '{version: 7, root: "root", nodes: {root: {inputs: {}}}}' >"$1"
 }
+
+# mk_hosts_clone DIR: a clean, pushed clone DIR/hosts of a fake GitHub repo
+# shmul95/hosts. origin is the ssh url git@github.com:shmul95/hosts.git, which
+# a url rewrite (appended after index 0 so protocol.file.allow stays) maps to
+# the bare repo under DIR/gh. Sets H (clone) and HB (bare repo).
+mk_hosts_clone() {
+  local d=$1
+  rm -rf "$d"
+  mkdir -p "$d/gh/shmul95"
+  HB=$d/gh/shmul95/hosts.git
+  H=$d/hosts
+  git init -q --bare -b main "$HB"
+  git init -q -b main "$H"
+  echo '{}' >"$H/flake.nix"
+  git -C "$H" add flake.nix
+  git -C "$H" commit -q -m init
+  git -C "$H" remote add origin git@github.com:shmul95/hosts.git
+  export GIT_CONFIG_COUNT=2
+  export GIT_CONFIG_KEY_1="url.file://$d/gh/.insteadOf"
+  export GIT_CONFIG_VALUE_1="git@github.com:"
+  git -C "$H" push -q -u origin main
+}
+
+# gate_clean FILE: succeeds only if FILE (comments stripped) has no direct
+# privilege-elevation word, no sed/awk and no git write verbs.
+gate_clean() {
+  ! { grep -v "^ *#" "$1" | grep -E "(^|[^-[:alnum:]_])sudo\b|\bsed\b|\bawk\b|git (commit|add|push)" >/dev/null; }
+}
