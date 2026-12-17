@@ -550,11 +550,11 @@
         "nvf": "nvf"
       },
       "locked": {
-        "lastModified": 1797215669,
-        "narHash": "sha256-bKE4ivLf6c20CPFuLDawMruieNxoHxfunEpB/ddtzgg=",
+        "lastModified": 1797476484,
+        "narHash": "sha256-eFtg4nwRjzbzGpZ6oW5DtSFb32z8hK3E9D4l2lx8TBI=",
         "owner": "shmul95",
         "repo": "shmulvim",
-        "rev": "996b44974d143984a686c2980a345580309c7775",
+        "rev": "10eaed618be7477bc0c62cf1166207d36a2522c4",
         "type": "github"
       },
       "original": {
@@ -621,22 +621,6 @@
       "original": {
         "owner": "tmux-plugins",
         "repo": "tmux-continuum",
-        "type": "github"
-      }
-    },
-    "tmuxPluginNavigator": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1752544267,
-        "narHash": "sha256-IEPnr/GdsAnHzdTjFnXCuMyoNLm3/Jz4cBAM0AJBrj8=",
-        "owner": "christoomey",
-        "repo": "vim-tmux-navigator",
-        "rev": "c45243dc1f32ac6bcf6068e5300f3b2b237e576a",
-        "type": "github"
-      },
-      "original": {
-        "owner": "christoomey",
-        "repo": "vim-tmux-navigator",
         "type": "github"
       }
     },
@@ -710,18 +694,17 @@
           "nixpkgs"
         ],
         "tmuxPluginContinuum": "tmuxPluginContinuum",
-        "tmuxPluginNavigator": "tmuxPluginNavigator",
         "tmuxPluginResurrect": "tmuxPluginResurrect",
         "tmuxPluginSensible": "tmuxPluginSensible",
         "tmuxPluginTpm": "tmuxPluginTpm",
         "tmuxPluginYank": "tmuxPluginYank"
       },
       "locked": {
-        "lastModified": 1794986955,
-        "narHash": "sha256-v77FsK+2m0sLYUxKJBboh9RXlniOaXvAWX5Ftib2m2E=",
+        "lastModified": 1797475313,
+        "narHash": "sha256-dwAf8sbdUAOAB7fhTz1U2IFMQgigQtpNjSN8kf79sgU=",
         "owner": "shmul95",
         "repo": "tshmux",
-        "rev": "e82b21a8e70df39e71d054eccbe86ccffd59ddc4",
+        "rev": "a6f64525410f78eb1d221e76686c471c8c277eca",
         "type": "github"
       },
       "original": {
