@@ -14,6 +14,7 @@ Commands:
   dev <name>   Clone input <name> into ~/.spine/<name> and build the host with it overridden
   gc           Remove clean, fully pushed clones under ~/.spine
   test         Build and activate the host without touching the boot entry
+  status       Show locked pack revisions vs the latest upstream (all-or-nothing updates)
 
 Global flags:
   --host NAME    Host to build (default: hostname)
@@ -359,6 +360,176 @@ cmd_test() {
   test_flow "$fdir" "$host" "${ov[@]}"
 }
 
+# ---- status: lock reading helpers (reused by update/switch) ----
+
+GITHUB_BASE=${SPINE_GITHUB_BASE:-https://github.com}
+LOCK_OPT=""
+
+# Pack inputs shown by `status`; everything else (nixpkgs, home-manager, ...) is never a row.
+PACK_INPUTS=(gsd rea shmulcode shmulvim tshmux zshmul vigil-tmux djinn hermes-shmulsidian shmulsidian-pack)
+
+# jq: resolve a node name or a follows path (array, walked from root,
+# recursively, depth guard 10) to a node name; null if it cannot be resolved.
+JQ_RES='
+def res($nodes; $t; $d):
+  if $d > 10 then null
+  elif ($t | type) == "string" then $t
+  elif ($t | type) == "array" then
+    reduce $t[] as $k ("root";
+      if . == null then null
+      else ($nodes[.].inputs[$k]) as $x | if $x == null then null else res($nodes; $x; $d + 1) end end)
+  else null end;
+'
+
+usage_status() {
+  cat <<'EOF'
+Usage: spine [--flake DIR] status [--short] [--lock FILE]
+
+Show the locked revision of every spine pack input (gsd, rea, shmulcode, ...)
+found in the host flake.lock next to the latest remote tag, and whether the
+lock is behind the ref the input tracks (ok | behind | ?). Offline-tolerant:
+unreachable remotes show '?' and the exit status stays 0.
+
+  --short      one line for a statusline: 'spine: ok', 'spine: N behind' or 'spine: ?'
+  --lock FILE  read FILE instead of <flake>/flake.lock
+
+If /run/current-system/configuration-revision exists a 'system:' line is shown.
+Updates are all-or-nothing: 'spine update' moves every pack input together.
+To hold one back, pin that input in spine's flake.
+EOF
+}
+
+lock_file() {
+  local f
+  if [ -n "$LOCK_OPT" ]; then
+    f=$LOCK_OPT
+  else
+    f=$(flake_dir)/flake.lock
+  fi
+  [ -f "$f" ] || die "no flake.lock at '$f'"
+  echo "$f"
+}
+
+# lock_spine_inputs LOCK: TSV name, owner/repo, rev, tracked ref for each pack
+# input of the spine node (follows resolved, deduped by node, github only).
+lock_spine_inputs() {
+  local lock=$1 packs sp
+  packs=$(jq -cn '$ARGS.positional' --args "${PACK_INPUTS[@]}")
+  sp=$(jq -r "$JQ_RES"'. as $root | res($root.nodes; $root.nodes.root.inputs.spine; 0) // empty' "$lock") ||
+    die "cannot read '$lock'"
+  [ -n "$sp" ] || die "no 'spine' input in $lock"
+  jq -r --argjson packs "$packs" --arg sp "$sp" "$JQ_RES"'
+    . as $root
+    | [ ($root.nodes[$sp].inputs // {}) | to_entries[]
+        | select(.key as $k | $packs | index($k))
+        | {name: .key, node: res($root.nodes; .value; 0)}
+        | select(.node != null) ]
+    | reduce .[] as $e ([]; if any(.[]; .node == $e.node) then . else . + [$e] end)
+    | .[] | . as $e | $root.nodes[$e.node] as $nd
+    | select($nd.locked.type == "github" and ($nd.locked.rev // "") != "")
+    | [$e.name, "\($nd.locked.owner)/\($nd.locked.repo)", $nd.locked.rev, ($nd.original.ref // "")]
+    | @tsv' "$lock"
+}
+
+# remote_head OWNER/REPO REF: rev of REF (HEAD if empty) on the remote, rc 1 if unreachable.
+remote_head() {
+  local out line
+  local -a pats
+  if [ -z "$2" ]; then
+    pats=(HEAD)
+  elif [[ $2 =~ ^[A-Za-z0-9._/-]+$ ]]; then
+    case "$2" in
+      refs/*) pats=("$2") ;;
+      *) pats=("refs/heads/$2" "refs/tags/$2" "refs/tags/$2^{}") ;;
+    esac
+  else
+    return 1
+  fi
+  out=$(timeout 20 git ls-remote "$GITHUB_BASE/$1" "${pats[@]}" 2>/dev/null) || return 1
+  line=$(grep -F '^{}' <<<"$out" | head -n 1 || true)
+  [ -n "$line" ] || line=$(head -n 1 <<<"$out")
+  [ -n "$line" ] || return 1
+  echo "${line%%[[:space:]]*}"
+}
+
+# remote_tag OWNER/REPO: highest version-sorted tag, '-' if none, '?' if unreachable.
+remote_tag() {
+  local out t
+  if out=$(timeout 20 git ls-remote --tags "$GITHUB_BASE/$1" 2>/dev/null); then
+    t=$(grep -v '\^{}$' <<<"$out" | grep -o 'refs/tags/.*' | sort -V | tail -n 1 || true)
+    if [ -n "$t" ]; then
+      echo "${t#refs/tags/}"
+    else
+      echo -
+    fi
+    return 0
+  fi
+  echo '?'
+}
+
+cmd_status() {
+  local short=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --short) short=1 ;;
+      --lock)
+        [ $# -ge 2 ] || die "--lock needs a FILE"
+        LOCK_OPT=$2
+        shift
+        ;;
+      *) die "status: unknown argument '$1' (see: spine status --help)" ;;
+    esac
+    shift
+  done
+
+  local lock rows name repo rev ref head tag state behind=0 unknown=0 sysfile
+  lock=$(lock_file)
+  rows=$(lock_spine_inputs "$lock")
+
+  if [ "$short" = 0 ]; then
+    sysfile=${SPINE_CURRENT_SYSTEM:-/run/current-system}/configuration-revision
+    if [ -r "$sysfile" ]; then
+      echo "system: $(head -n 1 "$sysfile")"
+    fi
+    printf '%-20s %-9s %-14s %s\n' INPUT LOCKED LATEST-TAG STATE
+  fi
+
+  while IFS=$'\t' read -r name repo rev ref; do
+    [ -n "$name" ] || continue
+    if ! [[ $repo =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || ! [[ $rev =~ ^[0-9a-f]{7,64}$ ]]; then
+      continue
+    fi
+    if head=$(remote_head "$repo" "$ref"); then
+      if [ "$head" = "$rev" ]; then
+        state=ok
+      else
+        state=behind
+        behind=$((behind + 1))
+      fi
+    else
+      state='?'
+      unknown=$((unknown + 1))
+    fi
+    if [ "$short" = 0 ]; then
+      tag=$(remote_tag "$repo")
+      printf '%-20s %-9s %-14s %s\n' "$name" "${rev:0:8}" "$tag" "$state"
+    fi
+  done <<<"$rows"
+
+  if [ "$short" = 1 ]; then
+    if [ "$behind" -gt 0 ]; then
+      echo "spine: $behind behind"
+    elif [ "$unknown" -gt 0 ]; then
+      echo "spine: ?"
+    else
+      echo "spine: ok"
+    fi
+  else
+    echo
+    echo "Updates are all-or-nothing; to hold one input back, pin it in spine's flake."
+  fi
+}
+
 main() {
   # Global flags up to the subcommand.
   while [ $# -gt 0 ]; do
@@ -393,7 +564,7 @@ main() {
   local cmd=$1
   shift
   case "$cmd" in
-    dev | gc | test)
+    dev | gc | test | status)
       local a
       for a in "$@"; do
         if [ "$a" = -h ] || [ "$a" = --help ]; then
