@@ -186,7 +186,8 @@ Flake references are always `path:DIR#HOST` (never a bare directory), so uncommi
 untracked files in the host flake and the clones are seen by the build.
 
 The CLI does not bundle `nixos-rebuild`, `home-manager` or `darwin-rebuild`: it calls the
-ones on PATH. `switch`, `update` and `status` are not part of it; they belong to Phase 12.
+ones on PATH. `status`, `update` and `switch` are part of it too (Phase 12); see
+"Pack update automation" below.
 The CLI and `modules/cli.nix` carry no secret tooling; `checks.no-secret-refs` covers
 `modules/cli.nix`, and `cli/` is covered by a grep gate (see the phase 04.1 plan 05).
 
@@ -254,3 +255,63 @@ packs follow spine's nixpkgs, home-manager and flake-parts (import-tree is not f
   option does not exist) and the follows lines only warn. Push shmulcode, run
   `nix flake update shmulcode`, then push spine. Verify beforehand with
   `--override-input shmulcode path:<worktree> --no-write-lock-file`, never commit a path lock.
+
+## Pack update automation
+
+Update chain (agents never dispatch or run any of it):
+
+```
+pack bump.yml (candidate -> verify -> publish)
+  -> spine .github/workflows/update.yml (weekly lock refresh PR/commit)
+  -> `spine update` in the hosts clone (moves spine's lock entry in hosts)
+  -> user reviews, commits and pushes hosts
+  -> `spine switch`
+```
+
+Commands (all in `cli/spine.sh`, tests in `cli/tests/*.sh`):
+
+- `spine status [--short] [--lock FILE]`: locked revs of spine's pack inputs vs the latest
+  remote tag/head. `--short` prints one line (`spine: ok`, `spine: N behind`, `spine: ?`).
+- `spine update [--repo DIR] [--switch] [--dry-run]`: runs `nix flake update spine --flake DIR`
+  in the hosts clone and prints `old12 -> new12` per changed pack. It never commits or pushes;
+  `--switch` chains `switch` only if flake.lock is committed and pushed.
+- `spine switch [--local] [--dry-run]`: refuses a dirty tree, unpushed commits or a non-git
+  clone; builds from the pushed remote (local HEAD must equal the remote head). `--local`
+  builds from the clone offline.
+- Env: `SPINE_HOST` (host name, else `--host`, else `hostname`), `SPINE_GITHUB_BASE`
+  (tests only: redirects remote lookups to a fake remote).
+
+Granularity is all-or-nothing: `nix flake update spine` also moves spine's transitive inputs
+(verified in 12-04 on a temp copy of hosts: spine's own rev, shmulcode, shmulvim, tshmux
+moved; gsd and rea appeared), so every pack under spine refreshes together. Escape hatch:
+pin the input in spine's `flake.nix`, e.g.
+`gsd.url = "github:shmul95/get-shmul-done/<rev>";`, push spine, then in hosts run
+`nix flake update spine` (the pin then holds that pack back).
+
+Statusline recipe (documentation only, wired for nobody). A host that wants the status in
+the Claude statusline sets a settings fragment through the composer:
+
+```nix
+programs.agentConfig.settings.spine-status.statusLine = {
+  type = "command";
+  command = "spine status --short";
+};
+```
+
+(`settings` is keyed by fragment name; `spine-status` is arbitrary. If gsd's own statusline fragment is on,
+the two collide and the host must pick one.) It prints only public revs/tags.
+
+GSD replacement: the generated gsd pack wires no `gsd-check-update` hook, and its `gsd-update`
+skill is the Nix substitute naming `nix flake update`. Verified by building the locked gsd
+output: `bash tests/gsd-update-surface.sh` (prints OK; includes a negative control). The
+hook script files still ship in the store output but are unwired and inert. The substitute
+text still says "once available, `spine update`"; fixing that wording in get-shmul-done is a
+recorded follow-up, not done here.
+
+Follow-ups (not in spine):
+
+- hosts: `system.configurationRevision = self.rev or self.dirtyRev` in mkHost; re-export the
+  new CLI from hosts (unpushed); the real `spine switch` UAT on the laptop.
+- get-shmul-done `scripts/bump.sh`: the hash `sed` uses `/` as delimiter and breaks on
+  hashes containing `/` (recorded, not fixed).
+- Spine holds no gsd/rea enable logic; `compose-audit` stays green.
