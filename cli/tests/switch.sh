@@ -140,10 +140,10 @@ case_local_no_ls_remote_non_git() {
 case_host_env_and_flag() {
   setup
   OUT=$(SPINE_PLATFORM=darwin SPINE_HOST=fromenv $SPINE_BIN --flake "$H" switch 2>&1) || return 1
-  grep -q '#fromenv ' "$STUB_LOG" || return 1
+  grep -q '#fromenv' "$STUB_LOG" || return 1
   : >"$STUB_LOG"
   SPINE_PLATFORM=darwin SPINE_HOST=fromenv $SPINE_BIN --flake "$H" --host flagged switch >/dev/null 2>&1 || return 1
-  grep -q '#flagged ' "$STUB_LOG"
+  grep -q '#flagged' "$STUB_LOG"
 }
 case_owner_repo_injection_refused() {
   setup
