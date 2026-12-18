@@ -4,15 +4,16 @@
       "inputs": {
         "flake-utils": "flake-utils",
         "nixpkgs": [
+          "shmulvim",
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1797344619,
-        "narHash": "sha256-26YeSW6BxzD/AJkg4R8cRnVgVXqM7ezb8intINxePZk=",
+        "lastModified": 1797571910,
+        "narHash": "sha256-G2/eT9n4QMkEEW9sh8TwxozUb8/1eVRZr62lWsLuXIQ=",
         "owner": "shmul95",
         "repo": "djinn.nvim",
-        "rev": "46193d58b6aa598318dd88ad5f69da7e9508b120",
+        "rev": "cad9861da7ca3f88578fd343f7a49044dc1363a3",
         "type": "github"
       },
       "original": {
@@ -58,6 +59,7 @@
     "flake-parts_2": {
       "inputs": {
         "nixpkgs-lib": [
+          "hermes-shmulsidian",
           "hermes-agent",
           "nixpkgs"
         ]
@@ -151,13 +153,16 @@
     "gsd": {
       "inputs": {
         "flake-parts": [
+          "shmulcode",
           "flake-parts"
         ],
         "home-manager": [
+          "shmulcode",
           "home-manager"
         ],
-        "import-tree": "import-tree",
+        "import-tree": "import-tree_2",
         "nixpkgs": [
+          "shmulcode",
           "nixpkgs"
         ]
       },
@@ -182,6 +187,7 @@
           "home-manager"
         ],
         "nixpkgs": [
+          "hermes-shmulsidian",
           "nixpkgs"
         ],
         "pyproject-build-systems": "pyproject-build-systems",
@@ -189,11 +195,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1797225634,
-        "narHash": "sha256-aTkrcnIfgBSPUvAFZj2jOfuj8aVolsYYKLgW/kMeeQc=",
+        "lastModified": 1797212963,
+        "narHash": "sha256-33PZqrs3bPznfOhxrKe56EbENkLFbxq8QSMOdgMb1Zs=",
         "owner": "NousResearch",
         "repo": "hermes-agent",
-        "rev": "23696eb0fc68947dae958b6e3e05b38af0c79b24",
+        "rev": "08b86d163caedc53e3ac051a9b493c5ea152260b",
         "type": "github"
       },
       "original": {
@@ -204,19 +210,21 @@
     },
     "hermes-shmulsidian": {
       "inputs": {
-        "hermes-agent": [
-          "hermes-agent"
-        ],
+        "hermes-agent": "hermes-agent",
         "nixpkgs": [
           "nixpkgs"
+        ],
+        "shmulsidian-pack": [
+          "shmulcode",
+          "shmulsidian-pack"
         ]
       },
       "locked": {
-        "lastModified": 1797216610,
-        "narHash": "sha256-d8rpqS899hYhwE2uM2rcW3b/cLY/PzUGlKxWFXcFthk=",
+        "lastModified": 1797574606,
+        "narHash": "sha256-5LKOEjGB9d8n0RmDPaj7UkCkhREgHFPTT2AaBSuvHoM=",
         "owner": "shmul95",
         "repo": "hermes-shmulsidian",
-        "rev": "fdde55ab5a08d92c3765a3c1f1991f799269dedb",
+        "rev": "f4553412d3f283311e53d29d93883590cb9ff4b3",
         "type": "github"
       },
       "original": {
@@ -247,6 +255,21 @@
     },
     "import-tree": {
       "locked": {
+        "lastModified": 1788467110,
+        "narHash": "sha256-ljEMTXP/rH0tOvDzc9gzwww6KcHRPRnEHzd9lK48V7s=",
+        "owner": "denful",
+        "repo": "import-tree",
+        "rev": "eb1b52eaecc57f7c136d07ae8a93e724dfecac46",
+        "type": "github"
+      },
+      "original": {
+        "owner": "denful",
+        "repo": "import-tree",
+        "type": "github"
+      }
+    },
+    "import-tree_2": {
+      "locked": {
         "lastModified": 1773693634,
         "narHash": "sha256-BtZ2dtkBdSUnFPPFc+n0kcMbgaTxzFNPv2iaO326Ffg=",
         "owner": "vic",
@@ -260,32 +283,17 @@
         "type": "github"
       }
     },
-    "import-tree_2": {
-      "locked": {
-        "lastModified": 1788467110,
-        "narHash": "sha256-ljEMTXP/rH0tOvDzc9gzwww6KcHRPRnEHzd9lK48V7s=",
-        "owner": "denful",
-        "repo": "import-tree",
-        "rev": "eb1b52eaecc57f7c136d07ae8a93e724dfecac46",
-        "type": "github"
-      },
-      "original": {
-        "owner": "denful",
-        "repo": "import-tree",
-        "type": "github"
-      }
-    },
     "import-tree_3": {
       "locked": {
         "lastModified": 1788467110,
         "narHash": "sha256-ljEMTXP/rH0tOvDzc9gzwww6KcHRPRnEHzd9lK48V7s=",
-        "owner": "denful",
+        "owner": "vic",
         "repo": "import-tree",
         "rev": "eb1b52eaecc57f7c136d07ae8a93e724dfecac46",
         "type": "github"
       },
       "original": {
-        "owner": "denful",
+        "owner": "vic",
         "repo": "import-tree",
         "type": "github"
       }
@@ -294,13 +302,13 @@
       "locked": {
         "lastModified": 1788467110,
         "narHash": "sha256-ljEMTXP/rH0tOvDzc9gzwww6KcHRPRnEHzd9lK48V7s=",
-        "owner": "vic",
+        "owner": "denful",
         "repo": "import-tree",
         "rev": "eb1b52eaecc57f7c136d07ae8a93e724dfecac46",
         "type": "github"
       },
       "original": {
-        "owner": "vic",
+        "owner": "denful",
         "repo": "import-tree",
         "type": "github"
       }
@@ -418,14 +426,17 @@
     "pyproject-build-systems": {
       "inputs": {
         "nixpkgs": [
+          "hermes-shmulsidian",
           "hermes-agent",
           "nixpkgs"
         ],
         "pyproject-nix": [
+          "hermes-shmulsidian",
           "hermes-agent",
           "pyproject-nix"
         ],
         "uv2nix": [
+          "hermes-shmulsidian",
           "hermes-agent",
           "uv2nix"
         ]
@@ -447,6 +458,7 @@
     "pyproject-nix": {
       "inputs": {
         "nixpkgs": [
+          "hermes-shmulsidian",
           "hermes-agent",
           "nixpkgs"
         ]
@@ -468,13 +480,16 @@
     "rea": {
       "inputs": {
         "flake-parts": [
+          "shmulcode",
           "flake-parts"
         ],
         "home-manager": [
+          "shmulcode",
           "home-manager"
         ],
-        "import-tree": "import-tree_3",
+        "import-tree": "import-tree_4",
         "nixpkgs": [
+          "shmulcode",
           "nixpkgs"
         ]
       },
@@ -494,45 +509,37 @@
     },
     "root": {
       "inputs": {
-        "djinn": "djinn",
         "flake-parts": "flake-parts",
-        "gsd": "gsd",
-        "hermes-agent": "hermes-agent",
         "hermes-shmulsidian": "hermes-shmulsidian",
         "home-manager": "home-manager",
-        "import-tree": "import-tree_2",
+        "import-tree": "import-tree",
         "nixpkgs": "nixpkgs",
-        "rea": "rea",
         "shmulcode": "shmulcode",
         "shmulvim": "shmulvim",
         "tshmux": "tshmux",
-        "vigil-tmux": "vigil-tmux",
         "zshmul": "zshmul"
       }
     },
     "shmulcode": {
       "inputs": {
         "flake-parts": "flake-parts_3",
-        "gsd": [
-          "gsd"
-        ],
+        "gsd": "gsd",
         "home-manager": [
           "home-manager"
         ],
-        "import-tree": "import-tree_4",
+        "import-tree": "import-tree_3",
         "nixpkgs": [
           "nixpkgs"
         ],
-        "rea": [
-          "rea"
-        ]
+        "rea": "rea",
+        "shmulsidian-pack": "shmulsidian-pack"
       },
       "locked": {
-        "lastModified": 1797476906,
-        "narHash": "sha256-ur4FDaJKpgLEsLTmq2b6R4AzZJlgzBZQFfIt1nb4QbQ=",
+        "lastModified": 1797573321,
+        "narHash": "sha256-WV+KfGTn2MIUeihHGRiktGFxU1vWfhQm0e8aQ69HBac=",
         "owner": "shmul95",
         "repo": "shmulcode",
-        "rev": "5a4f8a7892d9deaf1c563544b7e4572d5a18bb31",
+        "rev": "d07fc46aa116177dbedd5344cc4b30160fff8c05",
         "type": "github"
       },
       "original": {
@@ -541,20 +548,45 @@
         "type": "github"
       }
     },
+    "shmulsidian-pack": {
+      "inputs": {
+        "nixpkgs": [
+          "shmulcode",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797572230,
+        "narHash": "sha256-tZ+iyFeJ1kIkJ1GiuITrZmESBDQx9X1+BGfYW5YGgs4=",
+        "owner": "shmul95",
+        "repo": "shmulsidian-pack",
+        "rev": "11fb867e4c849c9ad86ead63dd9f02bd26d7a1f7",
+        "type": "github"
+      },
+      "original": {
+        "owner": "shmul95",
+        "repo": "shmulsidian-pack",
+        "type": "github"
+      }
+    },
     "shmulvim": {
       "inputs": {
+        "djinn": "djinn",
         "flake-utils": "flake-utils_2",
+        "home-manager": [
+          "home-manager"
+        ],
         "nixpkgs": [
           "nixpkgs"
         ],
         "nvf": "nvf"
       },
       "locked": {
-        "lastModified": 1797476484,
-        "narHash": "sha256-eFtg4nwRjzbzGpZ6oW5DtSFb32z8hK3E9D4l2lx8TBI=",
+        "lastModified": 1797572174,
+        "narHash": "sha256-4kjyuBp1stnYU955gbq6ZGm6XfrK+ykK5npPLUW6mdY=",
         "owner": "shmul95",
         "repo": "shmulvim",
-        "rev": "10eaed618be7477bc0c62cf1166207d36a2522c4",
+        "rev": "1346767fccf129886437d35338885eb0ff2e2ccf",
         "type": "github"
       },
       "original": {
@@ -690,6 +722,9 @@
     },
     "tshmux": {
       "inputs": {
+        "home-manager": [
+          "home-manager"
+        ],
         "nixpkgs": [
           "nixpkgs"
         ],
@@ -697,14 +732,15 @@
         "tmuxPluginResurrect": "tmuxPluginResurrect",
         "tmuxPluginSensible": "tmuxPluginSensible",
         "tmuxPluginTpm": "tmuxPluginTpm",
-        "tmuxPluginYank": "tmuxPluginYank"
+        "tmuxPluginYank": "tmuxPluginYank",
+        "vigil": "vigil"
       },
       "locked": {
-        "lastModified": 1797475313,
-        "narHash": "sha256-dwAf8sbdUAOAB7fhTz1U2IFMQgigQtpNjSN8kf79sgU=",
+        "lastModified": 1797572074,
+        "narHash": "sha256-vmScv5987Y4Klk5ZfjwOYtRp3B0XMNt9KMPfxiBMNOU=",
         "owner": "shmul95",
         "repo": "tshmux",
-        "rev": "a6f64525410f78eb1d221e76686c471c8c277eca",
+        "rev": "8666a1617c6c6c4a541f6a9061d4de9d446b378c",
         "type": "github"
       },
       "original": {
@@ -732,10 +768,12 @@
     "uv2nix": {
       "inputs": {
         "nixpkgs": [
+          "hermes-shmulsidian",
           "hermes-agent",
           "nixpkgs"
         ],
         "pyproject-nix": [
+          "hermes-shmulsidian",
           "hermes-agent",
           "pyproject-nix"
         ]
@@ -754,18 +792,19 @@
         "type": "github"
       }
     },
-    "vigil-tmux": {
+    "vigil": {
       "inputs": {
         "nixpkgs": [
+          "tshmux",
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1795699012,
-        "narHash": "sha256-3JyWg/bq089H7v1D2wltkC6onmLJy/qa9rZT5uzMTDU=",
+        "lastModified": 1797571916,
+        "narHash": "sha256-QoOBpboufl04bA2qE2PghE//QYRQaRdrwI23shd2hsA=",
         "owner": "shmul95",
         "repo": "vigil.tmux",
-        "rev": "a8f1d0e569cbb67625c70bb2640612beb9b2b516",
+        "rev": "6c36fecb49e8b8a118c0cb23dc8416b34f624a70",
         "type": "github"
       },
       "original": {
@@ -795,21 +834,21 @@
     "zshmul": {
       "inputs": {
         "flake-utils": "flake-utils_3",
+        "home-manager": [
+          "home-manager"
+        ],
         "nixpkgs": [
           "nixpkgs"
-        ],
-        "tshmux": [
-          "tshmux"
         ],
         "typewritten-theme": "typewritten-theme",
         "wrappers": "wrappers"
       },
       "locked": {
-        "lastModified": 1778444307,
-        "narHash": "sha256-8DmXO5ebUp6pC7iDHyDLEUcgzeKnCBvf37MVmPz3Zvg=",
+        "lastModified": 1797572217,
+        "narHash": "sha256-7BpLtTVB77dPTZdYrwFJA72/q2yMB84doa3pS2LJLXs=",
         "owner": "shmul95",
         "repo": "zshmul",
-        "rev": "1db82df87b049e3abc4ee3e8d029a92f02509e5e",
+        "rev": "bacf59fcb2fc41c11eec666552127a01548ce3a5",
         "type": "github"
       },
       "original": {

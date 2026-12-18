@@ -24,7 +24,7 @@
       # in spine that names both shmulvim and djinn (CASC-03 sanctioned fixture).
       off = mkHm {
         programs.shmulvim.enable = false;
-        programs.djinn.enable = true;
+        programs.shmulvim.djinn.enable = true;
       };
       offExtra = off.config.programs.shmulvim.extraConfig;
       offNames = map (p: p.name) off.config.home.packages;
@@ -51,7 +51,7 @@
         inherit system;
         modules = [
           self.nixosModules.default
-          inputs.hermes-agent.nixosModules.default
+          inputs.hermes-shmulsidian.inputs.hermes-agent.nixosModules.default
           {
             boot.loader.grub.enable = false;
             fileSystems."/" = { device = "/dev/null"; fsType = "ext4"; };

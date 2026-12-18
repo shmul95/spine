@@ -1,6 +1,11 @@
 {
   description = "spine — thin Home Manager distribution for the shmul95 ecosystem";
 
+  # Spine sees ROOTS only (phase 14, TREE-06). Everything below a root (vigil
+  # under tshmux, djinn under shmulvim, gsd/rea/shmulsidian-pack under
+  # shmulcode, hermes-agent under hermes-shmulsidian) is reached through that
+  # root and stays in the root's own lock. import-tree is deliberately not
+  # followed (the packs use different, API-incompatible import-tree flakes).
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-parts.url = "github:hercules-ci/flake-parts";
@@ -11,43 +16,24 @@
 
     tshmux.url = "github:shmul95/tshmux";
     tshmux.inputs.nixpkgs.follows = "nixpkgs";
+    tshmux.inputs.home-manager.follows = "home-manager";
     zshmul.url = "github:shmul95/zshmul";
     zshmul.inputs.nixpkgs.follows = "nixpkgs";
-    zshmul.inputs.tshmux.follows = "tshmux";
+    zshmul.inputs.home-manager.follows = "home-manager";
     shmulvim.url = "github:shmul95/shmulvim";
     shmulvim.inputs.nixpkgs.follows = "nixpkgs";
-    "vigil-tmux".url = "github:shmul95/vigil.tmux";
-    "vigil-tmux".inputs.nixpkgs.follows = "nixpkgs";
-
-    djinn.url = "github:shmul95/djinn.nvim";
-    djinn.inputs.nixpkgs.follows = "nixpkgs";
+    shmulvim.inputs.home-manager.follows = "home-manager";
 
     shmulcode.url = "github:shmul95/shmulcode";
     shmulcode.inputs.nixpkgs.follows = "nixpkgs";
     shmulcode.inputs.home-manager.follows = "home-manager";
-    shmulcode.inputs.gsd.follows = "gsd";
-    shmulcode.inputs.rea.follows = "rea";
-
-    # Packs live here so one `nix flake update gsd` (or `rea`) updates spine and
-    # shmulcode together. shmulcode owns the enable logic; spine only collapses
-    # the lock. import-tree is deliberately not followed (the packs use
-    # different, API-incompatible import-tree flakes).
-    gsd.url = "github:shmul95/get-shmul-done";
-    gsd.inputs.nixpkgs.follows = "nixpkgs";
-    gsd.inputs.home-manager.follows = "home-manager";
-    gsd.inputs.flake-parts.follows = "flake-parts";
-    rea.url = "github:shmul95/rea-pack";
-    rea.inputs.nixpkgs.follows = "nixpkgs";
-    rea.inputs.home-manager.follows = "home-manager";
-    rea.inputs.flake-parts.follows = "flake-parts";
-
-    hermes-agent.url = "github:NousResearch/hermes-agent";
-    hermes-agent.inputs.nixpkgs.follows = "nixpkgs";
-    hermes-agent.inputs.home-manager.follows = "home-manager";
 
     "hermes-shmulsidian".url = "github:shmul95/hermes-shmulsidian";
     "hermes-shmulsidian".inputs.nixpkgs.follows = "nixpkgs";
-    "hermes-shmulsidian".inputs.hermes-agent.follows = "hermes-agent";
+    "hermes-shmulsidian".inputs.hermes-agent.inputs.home-manager.follows = "home-manager";
+    # One shmulsidian-pack copy for shmulcode and hermes-shmulsidian (TREE-06).
+    # tests/lock-single-node.sh asserts the lock keeps exactly one node.
+    "hermes-shmulsidian".inputs.shmulsidian-pack.follows = "shmulcode/shmulsidian-pack";
   };
 
   outputs = inputs:

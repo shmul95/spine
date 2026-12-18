@@ -9,7 +9,7 @@
       # the bare words gsd/rea stay allowed (comments, `spine update` reporting).
       # Exceptions need an entry here with a comment saying why. Empty today.
       auditAllow = [ ];
-      auditRegex = "programs\\.(gsd|rea)\\b|shmulcode\\.(gsd|rea)\\b|\\b(gsd|rea)\\.enable\\b";
+      auditRegex = "programs\\.(gsd|rea)\\b|shmulcode\\.(gsd|rea)\\b|\\b(gsd|rea)\\.enable\\b|programs\\.shmulsidian\\b|shmulcode\\.shmulsidian\\b|\\bshmulsidian\\.enable\\b";
       moduleNames = lib.filter
         (n: lib.hasSuffix ".nix" n && !lib.hasPrefix "checks" n && !lib.elem n auditAllow)
         (builtins.attrNames (lib.filterAttrs (_: t: t == "regular") (builtins.readDir ./.)));
@@ -87,9 +87,11 @@
         d=$TMPDIR/plant; mkdir -p $d
         echo 'programs.gsd.enable = lib.mkDefault true;' > $d/a.nix
         echo 'programs.rea.enable = true;' > $d/b.nix
+        echo 'programs.shmulcode.shmulsidian.enable = true;' > $d/e.nix
+        echo 'programs.shmulsidian.enable = true;' > $d/f.nix
         echo 'programs.shmulcode.gsd.enable = true;' > $d/c.nix
         echo '# spine update reports the gsd and rea pack versions' > $d/d.nix
-        for f in a b c; do
+        for f in a b c e f; do
           grep -Eqi "$re" $d/$f.nix || fail "control: planted $f.nix was not flagged"
         done
         if grep -Eqi "$re" $d/d.nix; then fail "control: comment-only mention was flagged"; fi
