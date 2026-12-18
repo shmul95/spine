@@ -9,3 +9,23 @@
 ^zshmul\.drv$	TREE-03 zshmul wrapper (tshmux dropped from runtimeInputs)
 ^vimplugin-djinn\.nvim-0\.1\.0\.drv$	source-tree consumer of djinn.nvim (src = self)
 ^tmuxplugin-vigil-[0-9a-f]{40}\.drv$	source-tree consumer of vigil.tmux (src = self, name embeds the rev)
+^clipboard-copy\.drv$	cause A: A zshmul decoupling (Q4): old tshmux closure carried by the zshmul wrapper (removed)
+^tmux-plugins\.drv$	cause A: A zshmul decoupling (Q4): old tshmux closure carried by the zshmul wrapper (removed)
+^tmuxplugin-tmuxPluginSensible-[0-9a-f]{40}\.drv$	cause A: A zshmul decoupling (Q4): old tshmux closure carried by the zshmul wrapper (removed)
+^tmuxplugin-tmuxPluginYank-[0-9a-f]{40}\.drv$	cause A: A zshmul decoupling (Q4): old tshmux closure carried by the zshmul wrapper (removed)
+^tshmux\.drv$	cause A: A zshmul decoupling (Q4): old tshmux closure carried by the zshmul wrapper (3 old drvs replaced by the home-module package)
+^tmux\.conf\.drv$	cause A: A zshmul decoupling (Q4): old tshmux closure carried by the zshmul wrapper (substituted tmux.conf removed; plain one gets the new vigil rev)
+^shmulcode\.drv$	cause B: shmulcode main: user's zcode provider commit 91f2a2a and shmulsidian bridge launcher text
+^mimocode\.drv$	cause B: shmulcode launcher instance, nodejs on PATH and --mcp-config from the shmulsidian bridge
+^deepcode\.drv$	cause B: shmulcode launcher instance, nodejs on PATH and --mcp-config from the shmulsidian bridge
+^spine\.drv$	cause C: spine CLI source changes (status --tree, nested update)
+^shmulsidian-scripts\.drv$	cause D: shmulsidian-pack 5f73a8b -> 11fb867 (new script)
+^shmulsidian\.drv$	cause D: shmulsidian-pack 11fb867 new CLI package (ADDED)
+^home-manager-path\.drv$	cause D/F: pack packages added and package order changed
+^unit-script-hermes-agent-pre-start\.drv$	cause E: hermes container CA entries mkBefore (order and container identity hash; container recreated on first switch)
+^nixos-tmpfiles\.d\.drv$	cause F: hermes-general tmpfiles rules moved into the module (merge order only)
+^system-path\.drv$	cause F: hermes-agent package position (merge order only)
+^init\.lua\.drv$	cause G: shmulvim 1346767 / djinn cad9861 nvf config
+^mnw-configDir\.drv$	cause G: shmulvim nvf config chain
+^dbus-1\.drv$	cause H: referrer of system-path (cause F); name shared by two drvs so the tool cannot auto-accept it (same text, drv order only)
+^unit-dbus-broker\.service\.drv$	cause H: referrer of system-path (cause F); name shared by two drvs (same text, drv order only)
