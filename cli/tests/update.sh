@@ -122,6 +122,11 @@ case_help_all_or_nothing_and_pin() {
   h=$($SPINE_BIN update --help)
   echo "$h" | grep -q 'all-or-nothing' && echo "$h" | grep -qi 'pin'
 }
+case_help_leaf_refresh_authority() {
+  local h
+  h=$($SPINE_BIN update --help)
+  echo "$h" | grep -q "weekly workflow" && echo "$h" | grep -q "through their" && echo "$h" | grep -q "freshness authority"
+}
 case_gate_clean() {
   gate_clean "$SPINE_SH"
 }

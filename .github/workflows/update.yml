@@ -37,10 +37,10 @@ jobs:
       - name: Update pack inputs
         run: |
           set -euo pipefail
-          inputs=(gsd rea shmulcode)
-          if nix run nixpkgs#jq -- -e '.nodes.root.inputs["shmulsidian-pack"]' flake.lock >/dev/null; then
-            inputs+=(shmulsidian-pack)
-          fi
+          # Paths come from flake.lock: every non-follows input under the roots
+          # (see .github/nested-update-paths.jq and tests/nested-update.sh).
+          mapfile -t inputs < <(nix run nixpkgs#jq -- -r -f .github/nested-update-paths.jq flake.lock)
+          [ "${#inputs[@]}" -gt 0 ] || { echo "no inputs derived from flake.lock" >&2; exit 1; }
           nix flake update "${inputs[@]}"
 
       - name: Detect result

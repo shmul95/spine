@@ -712,6 +712,9 @@ Run `nix flake update spine --flake DIR` in the host flake directory, then
 print `spine: OLD -> NEW` and one `name: OLD -> NEW` line per pack input
 (gsd, rea, shmulcode, ...) whose locked rev changed, or `already up to date`.
 Pack inputs ride spine's lock, so updating the spine input refreshes them too.
+Spine's lock is the freshness authority: host-side `spine update` takes it as is.
+Leaves (gsd, rea, ...) are refreshed by spine's weekly workflow through their
+roots (nested paths derived from spine's flake.lock), never individually here.
 --repo is an alias of --flake.
 
 Granularity is all-or-nothing: you take spine and every pack it pins together.
