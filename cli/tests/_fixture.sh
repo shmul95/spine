@@ -139,3 +139,37 @@ STUB
   } >"$1/nix"
   chmod +x "$1/nix"
 }
+
+# mk_lock_tree FILE: nested host lock (the phase-14 shape). Revs are read from the
+# fake remotes of the same names (callers mk_remote every name in TREE_NAMES first).
+#   spine -> shmulcode -> gsd, rea, shmulsidian-pack ; spine -> tshmux -> vigil-tmux
+#   spine -> shmulvim -> djinn ; spine -> hermes-shmulsidian -> shmulsidian-pack (follows)
+TREE_NAMES="gsd rea shmulcode shmulvim tshmux vigil-tmux djinn hermes-shmulsidian shmulsidian-pack"
+mk_lock_tree() {
+  local n args=()
+  for n in $TREE_NAMES; do
+    args+=(--argjson "n_${n//-/_}" "$(lock_node "$n" "$(remote_rev "$n" main)" main)")
+  done
+  jq -n "${args[@]}" \
+    --argjson np "$(lock_node nixpkgs "$(printf '%040d' 7)" nixos-unstable)" '
+    {version: 7, root: "root", nodes: {
+      root: {inputs: {spine: "spine", nixpkgs: "nixpkgs"}},
+      nixpkgs: $np,
+      spine: {inputs: {nixpkgs: ["nixpkgs"], shmulcode: "shmulcode", tshmux: "tshmux",
+                       shmulvim: "shmulvim", "hermes-shmulsidian": "hermes-shmulsidian"}},
+      gsd: $n_gsd, rea: $n_rea, djinn: $n_djinn, "vigil-tmux": $n_vigil_tmux,
+      "shmulsidian-pack": $n_shmulsidian_pack,
+      shmulcode: ($n_shmulcode + {inputs: {gsd: "gsd", rea: "rea", "shmulsidian-pack": "shmulsidian-pack", nixpkgs: ["nixpkgs"]}}),
+      tshmux: ($n_tshmux + {inputs: {"vigil-tmux": "vigil-tmux", nixpkgs: ["nixpkgs"]}}),
+      shmulvim: ($n_shmulvim + {inputs: {djinn: "djinn"}}),
+      "hermes-shmulsidian": ($n_hermes_shmulsidian + {inputs: {"shmulsidian-pack": ["spine", "shmulcode", "shmulsidian-pack"]}})}}' >"$1"
+}
+
+# mk_tree_world DIR: fake remotes for every TREE_NAMES entry + nested lock.
+mk_tree_world() {
+  local n
+  mk_world "$1"
+  for n in $TREE_NAMES; do mk_remote "$n"; done
+  mk_lock_tree "$1/flake.lock"
+  : >"$1/flake.nix"
+}

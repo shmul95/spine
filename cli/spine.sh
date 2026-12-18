@@ -14,7 +14,8 @@ Commands:
   dev <name>   Clone input <name> into ~/.spine/<name> and build the host with it overridden
   gc           Remove clean, fully pushed clones under ~/.spine
   test         Build and activate the host without touching the boot entry
-  status       Show locked pack revisions vs the latest upstream (all-or-nothing updates)
+  status       Show locked pack revisions vs the latest upstream (all-or-nothing updates);
+               `status --tree` prints the lock graph as a tree
   switch       Build and activate from the pushed remote (refuses dirty or unpushed)
   update       Refresh the spine input (and its packs) in the host lock; never commits
 
@@ -459,7 +460,9 @@ cmd_switch() {
 GITHUB_BASE=${SPINE_GITHUB_BASE:-https://github.com}
 LOCK_OPT=""
 
-# Pack inputs shown by `status`; everything else (nixpkgs, home-manager, ...) is never a row.
+# Names that get a row in `status` (a display filter only: it names rows, never
+# relations; the tree view and the rows come from the lock edges). Everything
+# else (nixpkgs, home-manager, ...) is never a row.
 PACK_INPUTS=(gsd rea shmulcode shmulvim tshmux zshmul vigil-tmux djinn hermes-shmulsidian shmulsidian-pack)
 
 # jq: resolve a node name or a follows path (array, walked from root,
@@ -478,7 +481,7 @@ def res($nodes; $t; $d):
 
 usage_status() {
   cat <<'EOF'
-Usage: spine [--flake DIR] status [--short] [--lock FILE]
+Usage: spine [--flake DIR] status [--short] [--tree] [--lock FILE]
 
 Show the locked revision of every spine pack input (gsd, rea, shmulcode, ...)
 found in the host flake.lock next to the latest remote tag, and whether the
@@ -486,6 +489,8 @@ lock is behind the ref the input tracks (ok | behind | ?). Offline-tolerant:
 unreachable remotes show '?' and the exit status stays 0.
 
   --short      one line for a statusline: 'spine: ok', 'spine: N behind' or 'spine: ?'
+  --tree       print the whole lock graph under spine as an indented tree (rev and
+               ok|behind|?); a follows edge prints as `name -> path`, `?` if unresolved
   --lock FILE  read FILE instead of <flake>/flake.lock
 
 If /run/current-system/configuration-revision exists a 'system:' line is shown.
@@ -506,7 +511,9 @@ lock_file() {
 }
 
 # lock_spine_inputs LOCK: TSV name, owner/repo, rev, tracked ref for each pack
-# input of the spine node (follows resolved, deduped by node, github only).
+# input found under the spine node: a breadth-first walk over `inputs` edges
+# (follows resolved, visited-node set, depth guard 10), deduped by node,
+# github nodes only. Works for the old flat lock and the nested root-pack lock.
 lock_spine_inputs() {
   local lock=$1 packs sp
   packs=$(jq -cn '$ARGS.positional' --args "${PACK_INPUTS[@]}")
@@ -515,16 +522,83 @@ lock_spine_inputs() {
   [ -n "$sp" ] || die "no 'spine' input in $lock"
   jq -r --argjson packs "$packs" --arg sp "$sp" "$JQ_RES"'
     . as $root
-    | [ ($root.nodes[$sp].inputs // {}) | to_entries[]
-        | select(.key as $k | $packs | index($k))
-        | {name: .key, node: res($root.nodes; .value; 0)}
-        | select(.node != null) ]
+    | def edges($n): ($root.nodes[$n].inputs // {}) | to_entries
+        | map({name: .key, node: res($root.nodes; .value; 0)}) | map(select(.node != null));
+    reduce range(0; 10) as $i ({seen: [$sp], front: [$sp], rows: []};
+        (.front | map(edges(.)) | add // []) as $es
+        | .rows += [ $es[] | select(.name as $k | $packs | index($k)) ]
+        | (([ $es[].node ] | unique) - .seen) as $next
+        | (.seen += $next) | (.front = $next))
+    | .rows
     | reduce .[] as $e ([]; if any(.[]; .node == $e.node) then . else . + [$e] end)
     | .[] | . as $e | $root.nodes[$e.node] as $nd
     | select($nd.locked.type == "github" and ($nd.locked.rev // "") != "")
     | [$e.name, "\($nd.locked.owner)/\($nd.locked.repo)", $nd.locked.rev, ($nd.original.ref // "")]
     | @tsv' "$lock"
 }
+
+# BEGIN tree
+# lock_tree LOCK: TSV depth, name, kind, target, owner/repo, rev, ref for every
+# edge under the spine node, derived from the lock graph alone (no relations
+# are known here). kind: node (descended once), ref (node already shown,
+# target = its path), follow (target = path or ?), root, spine.
+lock_tree() {
+  local lock=$1 sp
+  sp=$(jq -r "$JQ_RES"'. as $root | res($root.nodes; $root.nodes.root.inputs.spine; 0) // empty' "$lock") ||
+    die "cannot read '$lock'"
+  [ -n "$sp" ] || die "no 'spine' input in $lock"
+  jq -r --arg sp "$sp" "$JQ_RES"'
+    . as $root
+    | def info($n): $root.nodes[$n] as $nd
+        | if ($nd.locked.type // "") == "github" then
+            ["\($nd.locked.owner)/\($nd.locked.repo)", ($nd.locked.rev // ""), ($nd.original.ref // "")]
+          else ["", "", ""] end;
+      def walk($node; $path; $d; $seen0):
+        reduce (($root.nodes[$node].inputs // {}) | to_entries[]) as $e ({lines: [], seen: $seen0};
+          ($path + "/" + $e.key) as $p | $e.value as $v
+          | if ($v | type) == "array" then
+              .lines += [[$d, $e.key, "follow",
+                          (if res($root.nodes; $v; 0) == null then "?" else ($v | join("/")) end), "", "", ""]]
+            elif ($v | type) != "string" then .
+            elif .seen[$v] != null then
+              .lines += [[$d, $e.key, "ref", .seen[$v], "", "", ""]]
+            elif $d >= 10 then
+              .lines += [[$d, $e.key, "ref", "?", "", "", ""]]
+            else
+              (.seen[$v] = $p) | walk($v; $p; $d + 1; .seen) as $r
+              | .lines += [[$d, $e.key, "node", $v] + info($v)] + $r.lines
+              | .seen = $r.seen
+            end);
+      walk($sp; "spine"; 2; {($sp): "spine"}).lines as $ls
+      | ([0, "root", "root", "", "", "", ""], [1, "spine", "spine", $sp] + info($sp)), $ls[]
+      | @tsv' "$lock"
+}
+
+# cmd_status_tree LOCK: print the lock graph under spine, two spaces per level.
+cmd_status_tree() {
+  local d name kind target repo rev ref state pad head rows
+  rows=$(lock_tree "$1")
+  while IFS=$'\t' read -r d name kind target repo rev ref; do
+    pad=$(printf '%*s' $((d * 2)) '')
+    case "$kind" in
+      root) echo "$name" ;;
+      follow | ref) echo "$pad$name -> $target" ;;
+      *)
+        state=-
+        if [[ $repo =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] && [[ $rev =~ ^[0-9a-f]{7,64}$ ]]; then
+          if head=$(remote_head "$repo" "$ref"); then
+            if [ "$head" = "$rev" ]; then state=ok; else state=behind; fi
+          else
+            state='?'
+          fi
+        fi
+        rev=${rev:0:7}
+        echo "$pad$name  ${rev:--}  $state"
+        ;;
+    esac
+  done <<<"$rows"
+}
+# END tree
 
 # remote_head OWNER/REPO REF: rev of REF (HEAD if empty) on the remote, rc 1 if unreachable.
 remote_head() {
@@ -563,10 +637,11 @@ remote_tag() {
 }
 
 cmd_status() {
-  local short=0
+  local short=0 tree=0
   while [ $# -gt 0 ]; do
     case "$1" in
       --short) short=1 ;;
+      --tree) tree=1 ;;
       --lock)
         [ $# -ge 2 ] || die "--lock needs a FILE"
         LOCK_OPT=$2
@@ -579,6 +654,10 @@ cmd_status() {
 
   local lock rows name repo rev ref head tag state behind=0 unknown=0 sysfile
   lock=$(lock_file)
+  if [ "$tree" = 1 ]; then
+    cmd_status_tree "$lock"
+    return 0
+  fi
   rows=$(lock_spine_inputs "$lock")
 
   if [ "$short" = 0 ]; then
