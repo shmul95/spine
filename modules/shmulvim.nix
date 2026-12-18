@@ -2,9 +2,7 @@
   flake.spine.homeModules.shmulvim = {
     imports = [ inputs.shmulvim.homeManagerModules.default ];
     programs.shmulvim = {
-      enable = lib.mkDefault true;
       installPackage = lib.mkDefault true;
-      clipboard.provider = lib.mkDefault "auto";
       # Suite default: djinn rides along with shmulvim (the cascade lives in
       # shmulvim, which imports the djinn module itself).
       djinn.enable = lib.mkDefault true;

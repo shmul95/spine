@@ -32,6 +32,23 @@
         (n: builtins.match ".*(djinn|nvf).*" n != null)
         offNames;
       onExtra = hm.config.programs.shmulvim.extraConfig;
+      # old spelling (hosts that still set programs.djinn.enable directly)
+      offOld = mkHm {
+        programs.shmulvim.enable = false;
+        programs.djinn.enable = true;
+      };
+      offOldExtra = offOld.config.programs.shmulvim.extraConfig;
+      offOldLeaked = builtins.filter
+        (n: builtins.match ".*(djinn|nvf).*" n != null)
+        (map (p: p.name) offOld.config.home.packages);
+      # vigil nested under tshmux: tshmux off deactivates vigil
+      tshmuxOff = mkHm { programs.tshmux.enable = false; };
+      vigilLine = c: lib.hasInfix "tmuxplugin-vigil" c.config.programs.tshmux.extraConfig;
+      # hosts role spelling (mkOverride 900) on the old option names still works
+      oldHost = mkHm {
+        programs."vigil-tmux".enable = lib.mkOverride 900 false;
+        programs.shmulcode.enable = lib.mkOverride 900 false;
+      };
       failures =
         lib.optional (offExtra != "")
           "shmulvim off: extraConfig not empty (djinn content leaked)"
@@ -42,7 +59,21 @@
         ++ lib.optional (hm.config.programs.djinn.api_key_file != null)
           "defaults: programs.djinn.api_key_file must stay null in spine; hosts set credential paths (SEC-02)"
         ++ lib.optional (off.config.programs.djinn.api_key_file != null)
-          "shmulvim off: programs.djinn.api_key_file must stay null in spine (SEC-02)";
+          "shmulvim off: programs.djinn.api_key_file must stay null in spine (SEC-02)"
+        ++ lib.optional off.config.programs.djinn.enable
+          "shmulvim off + programs.shmulvim.djinn.enable: programs.djinn.enable must evaluate false"
+        ++ lib.optional (offOldExtra != "")
+          "shmulvim off + old spelling programs.djinn.enable: extraConfig not empty"
+        ++ lib.optional (offOldLeaked != [ ])
+          "shmulvim off + old spelling: home.packages still has: ${lib.concatStringsSep ", " offOldLeaked}"
+        ++ lib.optional (!(vigilLine hm))
+          "defaults: tshmux extraConfig lacks the vigil run-shell line (positive control failed)"
+        ++ lib.optional (vigilLine tshmuxOff)
+          "tshmux off: vigil run-shell line still present"
+        ++ lib.optional (oldHost.config.programs."vigil-tmux".enable || oldHost.config.programs.shmulcode.enable)
+          "old host spellings (mkOverride 900 false) on vigil-tmux and shmulcode no longer take effect"
+        ++ lib.optional (!(hm.config.programs."vigil-tmux".enable && hm.config.programs.shmulcode.enable))
+          "defaults: vigil-tmux and shmulcode must be enabled (positive control failed)";
 
       # Phase 4 (nixos class). The hermes-agent module is part of the FIXTURE only:
       # hermes-shmulsidian's nixosModule reads config.services.hermes-agent and the host
