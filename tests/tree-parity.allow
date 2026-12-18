@@ -6,3 +6,6 @@
 #          source-tree consumer of <repo>).
 # Lines starting with # and blank lines are ignored. compare reads ONLY this
 # file; there is no CLI or environment override. Widening it needs the user.
+^zshmul\.drv$	TREE-03 zshmul wrapper (tshmux dropped from runtimeInputs)
+^vimplugin-djinn\.nvim-0\.1\.0\.drv$	source-tree consumer of djinn.nvim (src = self)
+^tmuxplugin-vigil-[0-9a-f]{40}\.drv$	source-tree consumer of vigil.tmux (src = self, name embeds the rev)

@@ -74,7 +74,8 @@ cmd_capture() {
 
   # (e) hash-stripped per-derivation digests
   jq -r '
-    def strip: gsub("/nix/store/[a-z0-9]{32}-"; "@S/") | gsub("[a-z0-9]{32}-"; "@H-");
+    def strip: gsub("/nix/store/[a-z0-9]{32}-"; "@S/") | gsub("[a-z0-9]{32}-"; "@H-")
+      | gsub("-[0-9a-f]{40}(?![0-9a-f])"; "-@REV");
     def norm:
         (if .inputs.drvs then .inputs.drvs |= (to_entries | map({k: (.key | strip), v: .value}) | sort_by(.k)) else . end)
       | (if .inputs.srcs then .inputs.srcs |= (map(strip) | sort) else . end);
