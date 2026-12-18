@@ -49,6 +49,10 @@
         programs."vigil-tmux".enable = lib.mkOverride 900 false;
         programs.shmulcode.enable = lib.mkOverride 900 false;
       };
+      # two bridges (shmulcode, hermes-shmulsidian) reach programs.shmulsidian.enable: one on and
+      # the other off must evaluate (no true/false definition conflict), and be enabled
+      smBridge = mkHm { programs.shmulcode.shmulsidian.enable = true; };
+      smBridgeH = mkHm { programs.hermes-shmulsidian.shmulsidian.enable = true; };
       failures =
         lib.optional (offExtra != "")
           "shmulvim off: extraConfig not empty (djinn content leaked)"
@@ -73,7 +77,11 @@
         ++ lib.optional (oldHost.config.programs."vigil-tmux".enable || oldHost.config.programs.shmulcode.enable)
           "old host spellings (mkOverride 900 false) on vigil-tmux and shmulcode no longer take effect"
         ++ lib.optional (!(hm.config.programs."vigil-tmux".enable && hm.config.programs.shmulcode.enable))
-          "defaults: vigil-tmux and shmulcode must be enabled (positive control failed)";
+          "defaults: vigil-tmux and shmulcode must be enabled (positive control failed)"
+        ++ lib.optional (!smBridge.config.programs.shmulsidian.enable)
+          "shmulcode.shmulsidian.enable alone (hermes bridge off) must enable the pack"
+        ++ lib.optional (!smBridgeH.config.programs.shmulsidian.enable)
+          "hermes-shmulsidian.shmulsidian.enable alone (shmulcode bridge off) must enable the pack";
 
       # Phase 4 (nixos class). The hermes-agent module is part of the FIXTURE only:
       # hermes-shmulsidian's nixosModule reads config.services.hermes-agent and the host
