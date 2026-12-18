@@ -1,0 +1,8 @@
+# tests/tree-parity.allow: expected derivation-name differences for Phase 14.
+# Format (one entry per line, TAB-separated):  REGEX<TAB>REASON
+#   REGEX  anchored ^...$ ERE matched against the hash-stripped drv name
+#          (for example ^zshmul-wrapper\.drv$). Exact names, dots escaped.
+#   REASON why the name is expected to change (TREE-03 zshmul wrapper |
+#          source-tree consumer of <repo>).
+# Lines starting with # and blank lines are ignored. compare reads ONLY this
+# file; there is no CLI or environment override. Widening it needs the user.
