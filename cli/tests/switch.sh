@@ -21,9 +21,9 @@ sw() {
 
 check() { setup; sw "$1" && [ "$(cat "$STUB_LOG")" = "${2//@H@/$H}" ]; }
 
-case_nixos() { check nixos "nixos-rebuild switch --flake git+ssh://git@github.com/shmul95/hosts.git#testhost --sudo"; }
-case_darwin() { check darwin "darwin-rebuild switch --flake git+ssh://git@github.com/shmul95/hosts.git#testhost"; }
-case_home_manager() { check home-manager "home-manager switch --flake git+ssh://git@github.com/shmul95/hosts.git#testhost"; }
+case_nixos() { check nixos "nixos-rebuild switch --refresh --flake git+ssh://git@github.com/shmul95/hosts.git#testhost --sudo"; }
+case_darwin() { check darwin "darwin-rebuild switch --refresh --flake git+ssh://git@github.com/shmul95/hosts.git#testhost"; }
+case_home_manager() { check home-manager "home-manager switch --refresh --flake git+ssh://git@github.com/shmul95/hosts.git#testhost"; }
 case_dirty_tree_ok() { setup; echo x >"$H/untracked"; sw nixos; }
 case_unknown_arg_rejected() { setup; ! $SPINE_BIN --flake "$H" switch --bogus 2>/dev/null; }
 

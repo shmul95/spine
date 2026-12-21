@@ -403,9 +403,9 @@ cmd_switch() {
   ref="git+ssh://git@github.com/$SPINE_REPO.git"
   host=$(host_name)
   if [ "$(platform)" = nixos ]; then
-    run "$(platform_cmd)" switch --flake "$ref#$host" --sudo
+    run "$(platform_cmd)" switch --refresh --flake "$ref#$host" --sudo
   else
-    run "$(platform_cmd)" switch --flake "$ref#$host"
+    run "$(platform_cmd)" switch --refresh --flake "$ref#$host"
   fi
 }
 
@@ -793,6 +793,16 @@ cmd_update() {
   commit_lock "$fdir"
 }
 
+# Unauthenticated GitHub API calls from nix are rate limited (HTTP 403); reuse the gh login when present.
+use_gh_token() {
+  case "${NIX_CONFIG:-}" in *access-tokens*) return 0 ;; esac
+  command -v gh >/dev/null 2>&1 || return 0
+  local t
+  t=$(gh auth token 2>/dev/null) || return 0
+  [ -n "$t" ] || return 0
+  export NIX_CONFIG="${NIX_CONFIG:+$NIX_CONFIG$'\n'}access-tokens = github.com=$t"
+}
+
 main() {
   # Global flags up to the subcommand.
   while [ $# -gt 0 ]; do
@@ -826,6 +836,7 @@ main() {
 
   local cmd=$1
   shift
+  use_gh_token
   case "$cmd" in
     dev | gc | test | status | switch | update)
       local a
