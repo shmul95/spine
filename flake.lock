@@ -167,11 +167,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797830338,
-        "narHash": "sha256-n2awgjL6BIonkQJfEMUJRRrAanENjvYDmuyh4rJEJAU=",
+        "lastModified": 1797830728,
+        "narHash": "sha256-namcTA5+eOzjgslvAXQo5O4NMmRq4Z34zl88BpZzTzU=",
         "owner": "shmul95",
         "repo": "get-shmul-done",
-        "rev": "757928fbd0859674355db3e403ccf9477d6edcc9",
+        "rev": "3ca4d3ff446be5712c517c38e7930b258e883483",
         "type": "github"
       },
       "original": {
@@ -532,11 +532,11 @@
         "shmulsidian-pack": "shmulsidian-pack"
       },
       "locked": {
-        "lastModified": 1797830553,
-        "narHash": "sha256-MgYP+qDxgMUAmURcriNzEETaw1GCPidehC7FFMWs4O4=",
+        "lastModified": 1797831006,
+        "narHash": "sha256-IgKkqS5FA+VDX0LPnlsLCecQ4phrWD0A849O3VzTSi8=",
         "owner": "shmul95",
         "repo": "shmulcode",
-        "rev": "42ad0b2c5efa4160ab829ad2616ef1eb67649357",
+        "rev": "7edbb02d7d7a05e844d41d15d7be52f37deb574a",
         "type": "github"
       },
       "original": {
