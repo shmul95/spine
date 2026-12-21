@@ -5,6 +5,7 @@
 DRY_RUN=${SPINE_DRY_RUN:-0}
 SPINE_REPO=${SPINE_REPO:-shmul95/hosts}
 HOST_OPT=""
+FLAKE_OPT=""
 NO_PUSH=0
 
 usage() {
@@ -128,7 +129,7 @@ flake_dir() {
     ensure_clone "$SPINE_REPO" "$d"
   fi
   d=$(realpath -m -- "$d")
-  [ -f "$d/flake.nix" ] || die "no flake.nix in '$d' (pass --flake DIR or set SPINE_FLAKE)"
+  [ "$DRY_RUN" = 1 ] || [ -f "$d/flake.nix" ] || die "no flake.nix in '$d' (pass --flake DIR or set SPINE_FLAKE)"
   echo "$d"
 }
 
@@ -138,8 +139,8 @@ ensure_clone() {
   if [ -d "$dir/.git" ]; then
     [ "$DRY_RUN" = 1 ] || git -C "$dir" pull -q --ff-only || die "cannot fast-forward $dir (resolve it by hand)"
   else
-    run mkdir -p "$(dirname "$dir")"
-    run git clone -q -- "git@github.com:$repo.git" "$dir" || die "cannot clone $repo"
+    run mkdir -p "$(dirname "$dir")" >&2
+    run git clone -q -- "git@github.com:$repo.git" "$dir" >&2 || die "cannot clone $repo"
   fi
 }
 
@@ -756,12 +757,12 @@ cmd_update() {
 
   local fdir lock
   fdir=$(flake_dir)
-  lock=$(lock_file)
 
   if [ "$DRY_RUN" = 1 ]; then
     run nix flake update "${pkgs[@]}" --flake "$fdir"
     return 0
   fi
+  lock=$(lock_file)
 
   local before_sp before_in after_sp after_in
   before_sp=$(lock_spine_rev "$lock")
