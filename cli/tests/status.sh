@@ -94,14 +94,14 @@ case_system_line() {
   [ "$(SPINE_CURRENT_SYSTEM=$D/sys $SPINE_BIN --flake "$D" status --short)" = "spine: ok" ] || return 1
   ! SPINE_CURRENT_SYSTEM=$D/none $SPINE_BIN --flake "$D" status | grep '^system:' >/dev/null
 }
-case_negative_no_spine() {
+case_no_spine_input_means_root() {
   D=$(mktemp -d -p "$T")
   mk_world "$D"
   mk_lock_nospine "$D/flake.lock"
   : >"$D/flake.nix"
   local err rc
   err=$($SPINE_BIN --flake "$D" status 2>&1 >/dev/null) && rc=0 || rc=$?
-  [ "$rc" -ne 0 ] && echo "$err" | grep 'spine' >/dev/null
+  [ "$rc" -eq 0 ]
 }
 
 for c in $(declare -F | cut -d' ' -f3 | grep '^case_'); do

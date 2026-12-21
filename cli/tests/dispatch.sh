@@ -46,14 +46,14 @@ case_help_lists_switch() {
   $SPINE_BIN --help | grep -E "^  switch " >/dev/null
 }
 case_switch_help() {
-  $SPINE_BIN switch --help | grep -q configurationRevision
+  $SPINE_BIN switch --help | grep -q "Nothing is committed"
 }
 
 case_help_lists_update() {
   $SPINE_BIN --help | grep -E "^  update " >/dev/null
 }
 case_update_help() {
-  $SPINE_BIN update --help | grep -q all-or-nothing
+  $SPINE_BIN update --help | grep -q "nix flake update"
 }
 
 for c in $(declare -F | awk '{print $3}' | grep '^case_'); do

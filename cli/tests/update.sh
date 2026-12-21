@@ -35,7 +35,7 @@ up() {
 case_argv_exact() {
   setup
   up
-  [ "$RC" -eq 0 ] && [ "$(cat "$STUB_LOG")" = "nix flake update spine --flake $H" ]
+  [ "$RC" -eq 0 ] && [ "$(cat "$STUB_LOG")" = "nix flake update --flake $H" ]
 }
 case_summary_old_new() {
   setup
@@ -80,33 +80,6 @@ case_nix_failure_propagates_lock_untouched() {
   after=$(sha256sum "$H/flake.lock")
   [ "$RC" -ne 0 ] && [ "$before" = "$after" ]
 }
-case_switch_refuses_uncommitted_lock() {
-  setup
-  export STUB_NEW_GSD=$NEW_GSD
-  up --switch
-  [ "$RC" -eq 1 ] && echo "$ERR" | grep -q 'not switching: commit and push the updated lock first' &&
-    ! grep -q nixos-rebuild "$STUB_LOG"
-}
-case_switch_after_commit_and_push() {
-  setup
-  export STUB_NEW_GSD=$NEW_GSD
-  # the user commits and pushes the lock between update and switch: pre-do it
-  # with a no-op update first, then bump, commit, push, then update --switch.
-  up
-  git -C "$H" add flake.lock
-  git -C "$H" commit -q -m bump
-  git -C "$H" push -q origin main
-  : >"$STUB_LOG"
-  up --switch
-  [ "$RC" -eq 0 ] &&
-    grep -qx "nixos-rebuild switch --flake git+ssh://git@github.com/shmul95/hosts?rev=.*#testhost --sudo" "$STUB_LOG"
-}
-case_switch_refuses_unpushed() {
-  setup
-  git -C "$H" commit -q --allow-empty -m local
-  up --switch
-  [ "$RC" -eq 1 ] && echo "$ERR" | grep -q 'not switching' && ! grep -q nixos-rebuild "$STUB_LOG"
-}
 case_unknown_arg_rejected() {
   setup
   up --bogus
@@ -115,17 +88,12 @@ case_unknown_arg_rejected() {
 case_repo_alias() {
   setup
   OUT=$(PATH=$D/stubs:$PATH $SPINE_BIN --host testhost update --repo "$H" 2>&1) && RC=0 || RC=$?
-  [ "$RC" -eq 0 ] && grep -qx "nix flake update spine --flake $H" "$STUB_LOG"
+  [ "$RC" -eq 0 ] && grep -qx "nix flake update --flake $H" "$STUB_LOG"
 }
-case_help_all_or_nothing_and_pin() {
-  local h
-  h=$($SPINE_BIN update --help)
-  echo "$h" | grep -q 'all-or-nothing' && echo "$h" | grep -qi 'pin'
-}
-case_help_leaf_refresh_authority() {
-  local h
-  h=$($SPINE_BIN update --help)
-  echo "$h" | grep -q "weekly workflow" && echo "$h" | grep -q "through their" && echo "$h" | grep -q "freshness authority"
+case_pkgs_passed_through() {
+  setup
+  up gsd rea
+  [ "$RC" -eq 0 ] && [ "$(cat "$STUB_LOG")" = "nix flake update gsd rea --flake $H" ]
 }
 case_gate_clean() {
   gate_clean "$SPINE_SH"

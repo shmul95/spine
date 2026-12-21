@@ -21,7 +21,7 @@ Commands:
 
 Global flags:
   --host NAME    Host to build (default: hostname)
-  --flake DIR    Host flake directory (default: $SPINE_FLAKE, ./ if it has flake.nix, ~/Repositories/hosts)
+  --flake DIR    Host flake directory (default: $SPINE_FLAKE, else ~/Repositories/hosts; never the current directory)
   --dry-run      Print each command instead of running it
   -h, --help     Show help (also: spine <command> --help)
 
@@ -122,8 +122,6 @@ flake_dir() {
     d=$FLAKE_OPT
   elif [ -n "${SPINE_FLAKE:-}" ]; then
     d=$SPINE_FLAKE
-  elif [ -f ./flake.nix ]; then
-    d=.
   else
     d=$HOME/Repositories/hosts
   fi
@@ -367,91 +365,33 @@ cmd_test() {
 
 usage_switch() {
   cat <<'USAGE'
-Usage: spine [--host NAME] [--flake DIR] switch [--local] [--dry-run]
+Usage: spine [--host NAME] [--flake DIR] switch [--dry-run]
 
-Build and activate the host from the pushed GitHub remote of the host flake
-clone. Refuses (nothing is committed or pushed for you) when the tree is dirty
-(untracked files included), has unpushed commits, is not a git clone, is on a
-detached HEAD, or when local HEAD differs from `git ls-remote origin <branch>`.
-Prints "commit: <sha>", then runs:
-  nixos         nixos-rebuild switch --flake git+ssh://git@github.com/OWNER/REPO?rev=COMMIT#HOST --sudo
-  darwin        darwin-rebuild switch --flake git+ssh://git@github.com/OWNER/REPO?rev=COMMIT#HOST
-  home-manager  home-manager switch --flake git+ssh://git@github.com/OWNER/REPO?rev=COMMIT#HOST
-OWNER/REPO come from the origin url (github only). Host: --host, then
-$SPINE_HOST, then hostname. The commit must already be pushed: Nix fetches the
-GitHub tarball, not your working tree.
---local builds path:DIR#HOST with --no-write-lock-file (offline, dirty tree ok).
-Recording the commit in system.configurationRevision is a hosts-side concern.
+Switch the host from the flake directory, wherever you run it from:
+  nixos         nixos-rebuild switch --flake DIR#HOST --sudo
+  darwin        darwin-rebuild switch --flake DIR#HOST
+  home-manager  home-manager switch --flake DIR#HOST
+Nothing is committed or pushed; the working tree is used as is.
 USAGE
 }
 
 cmd_switch() {
-  local local_only=0
   while [ $# -gt 0 ]; do
     case "$1" in
       --dry-run) DRY_RUN=1 ;;
-      --local) local_only=1 ;;
-      --host)
-        [ $# -ge 2 ] || die "--host needs a NAME"
-        HOST_OPT=$2
-        shift
-        ;;
-      --flake)
-        [ $# -ge 2 ] || die "--flake needs a DIR"
-        FLAKE_OPT=$2
-        shift
-        ;;
+      --host) [ $# -ge 2 ] || die "--host needs a NAME"; HOST_OPT=$2; shift ;;
+      --flake) [ $# -ge 2 ] || die "--flake needs a DIR"; FLAKE_OPT=$2; shift ;;
       *) die "switch: unknown argument '$1' (see: spine switch --help)" ;;
     esac
     shift
   done
-
-  local fdir host plat
+  local fdir host
   fdir=$(flake_dir)
   host=$(host_name)
-  plat=$(platform)
-
-  if [ "$local_only" = 1 ]; then
-    if [ "$plat" = nixos ]; then
-      run "$(platform_cmd)" switch --flake "path:$fdir#$host" --no-write-lock-file --sudo
-    else
-      run "$(platform_cmd)" switch --flake "path:$fdir#$host" --no-write-lock-file
-    fi
-    return 0
-  fi
-
-  local top
-  top=$(git -C "$fdir" rev-parse --show-toplevel 2>/dev/null) || die "switch: '$fdir' is not a git clone: commit and push it first (or use --local)"
-  [ "$(realpath -- "$top")" = "$fdir" ] || die "switch: '$fdir' is not a git clone root: commit and push it first (or use --local)"
-  [ -z "$(git -C "$fdir" status --porcelain --untracked-files=all)" ] || die "switch: uncommitted changes: commit them and push (spine never commits for you)"
-  local branch head
-  branch=$(git -C "$fdir" symbolic-ref --short HEAD 2>/dev/null) || die "switch: detached HEAD: check out a branch, commit and push"
-  head=$(git -C "$fdir" rev-parse HEAD)
-  [ "$(git -C "$fdir" rev-list --count HEAD --not --remotes)" = 0 ] || die "switch: unpushed commits: push first"
-
-  local url path owner repo
-  url=$(git -C "$fdir" config --get remote.origin.url) || die "switch: no origin remote"
-  if [[ $url =~ ^git@github\.com:([^/]+)/([^/]+)$ ]] ||
-    [[ $url =~ ^ssh://git@github\.com/([^/]+)/([^/]+)$ ]] ||
-    [[ $url =~ ^https://github\.com/([^/]+)/([^/]+)$ ]]; then
-    owner=${BASH_REMATCH[1]}
-    path=${BASH_REMATCH[2]}
-    repo=${path%.git}
+  if [ "$(platform)" = nixos ]; then
+    run "$(platform_cmd)" switch --flake "$fdir#$host" --sudo
   else
-    die "switch: origin '$url' is not a github url (git@github.com:o/r or https://github.com/o/r)"
-  fi
-  [[ $owner =~ ^[A-Za-z0-9._-]+$ ]] && [[ $repo =~ ^[A-Za-z0-9._-]+$ ]] || die "switch: refusing odd owner/repo in origin '$url'"
-
-  local remote
-  remote=$(timeout 60 git -C "$fdir" ls-remote origin "refs/heads/$branch" | cut -f1) || die "switch: git ls-remote origin failed"
-  [ -n "$remote" ] || die "switch: branch '$branch' is not on origin: push first"
-  [ "$remote" = "$head" ] || die "switch: local HEAD $head != remote $remote: pull or push so they match"
-
-  echo "commit: $head"
-  if [ "$plat" = nixos ]; then
-    run "$(platform_cmd)" switch --flake "git+ssh://git@github.com/$owner/$repo?rev=$head#$host" --sudo
-  else
-    run "$(platform_cmd)" switch --flake "git+ssh://git@github.com/$owner/$repo?rev=$head#$host"
+    run "$(platform_cmd)" switch --flake "$fdir#$host"
   fi
 }
 
@@ -519,7 +459,7 @@ lock_spine_inputs() {
   packs=$(jq -cn '$ARGS.positional' --args "${PACK_INPUTS[@]}")
   sp=$(jq -r "$JQ_RES"'. as $root | res($root.nodes; $root.nodes.root.inputs.spine; 0) // empty' "$lock") ||
     die "cannot read '$lock'"
-  [ -n "$sp" ] || die "no 'spine' input in $lock"
+  [ -n "$sp" ] || sp=root # the flake is spine itself: its own inputs are the packs
   jq -r --argjson packs "$packs" --arg sp "$sp" "$JQ_RES"'
     . as $root
     | def edges($n): ($root.nodes[$n].inputs // {}) | to_entries
@@ -546,7 +486,7 @@ lock_tree() {
   local lock=$1 sp
   sp=$(jq -r "$JQ_RES"'. as $root | res($root.nodes; $root.nodes.root.inputs.spine; 0) // empty' "$lock") ||
     die "cannot read '$lock'"
-  [ -n "$sp" ] || die "no 'spine' input in $lock"
+  [ -n "$sp" ] || sp=root # the flake is spine itself: its own inputs are the packs
   jq -r --arg sp "$sp" "$JQ_RES"'
     . as $root
     | def info($n): $root.nodes[$n] as $nd
@@ -706,25 +646,11 @@ cmd_status() {
 
 usage_update() {
   cat <<'USAGE'
-Usage: spine [--host NAME] [--flake DIR] update [--repo DIR] [--switch] [--dry-run]
+Usage: spine [--host NAME] [--flake DIR] update [--dry-run] [INPUT...]
 
-Run `nix flake update spine --flake DIR` in the host flake directory, then
-print `spine: OLD -> NEW` and one `name: OLD -> NEW` line per pack input
-(gsd, rea, shmulcode, ...) whose locked rev changed, or `already up to date`.
-Pack inputs ride spine's lock, so updating the spine input refreshes them too.
-Spine's lock is the freshness authority: host-side `spine update` takes it as is.
-Leaves (gsd, rea, ...) are refreshed by spine's weekly workflow through their
-roots (nested paths derived from spine's flake.lock), never individually here.
---repo is an alias of --flake.
-
-Granularity is all-or-nothing: you take spine and every pack it pins together.
-Escape hatch: pin that input in spine (inputs.<name>.url = "...?rev=<sha>")
-and update again; spine never updates a single pack on its own.
-
-Spine never commits, pushes or switches for you. After reviewing the diff,
-commit and push flake.lock yourself. --switch then runs `spine switch`, but
-only when flake.lock is committed and every commit is pushed (else exit 1).
---dry-run only prints the nix command; the lock is untouched.
+Run `nix flake update [INPUT...] --flake DIR` (no INPUT = every input), from
+wherever you are, then print `name: OLD -> NEW` for each pack input whose
+locked rev changed, or `already up to date`. Never commits, pushes or switches.
 USAGE
 }
 
@@ -735,12 +661,10 @@ lock_spine_rev() {
 }
 
 cmd_update() {
-  local do_switch=0
-  local -a switch_args=()
+  local -a pkgs=()
   while [ $# -gt 0 ]; do
     case "$1" in
       --dry-run) DRY_RUN=1 ;;
-      --switch) do_switch=1 ;;
       --host)
         [ $# -ge 2 ] || die "--host needs a NAME"
         HOST_OPT=$2
@@ -751,7 +675,8 @@ cmd_update() {
         FLAKE_OPT=$2
         shift
         ;;
-      *) die "update: unknown argument '$1' (see: spine update --help)" ;;
+      -*) die "update: unknown argument '$1' (see: spine update --help)" ;;
+      *) pkgs+=("$1") ;;
     esac
     shift
   done
@@ -761,14 +686,14 @@ cmd_update() {
   lock=$(lock_file)
 
   if [ "$DRY_RUN" = 1 ]; then
-    run nix flake update spine --flake "$fdir"
+    run nix flake update "${pkgs[@]}" --flake "$fdir"
     return 0
   fi
 
   local before_sp before_in after_sp after_in
   before_sp=$(lock_spine_rev "$lock")
   before_in=$(lock_spine_inputs "$lock")
-  nix flake update spine --flake "$fdir" || die "update: nix flake update failed"
+  nix flake update "${pkgs[@]}" --flake "$fdir" || die "update: nix flake update failed"
   after_sp=$(lock_spine_rev "$lock")
   after_in=$(lock_spine_inputs "$lock")
 
@@ -791,14 +716,6 @@ cmd_update() {
     fi
   done <<<"$after_in"
   [ "$changed" = 1 ] || echo "already up to date"
-  echo "all-or-nothing: spine and its packs update together; pin an input in spine to hold it back"
-
-  if [ "$do_switch" = 1 ]; then
-    [ -z "$(git -C "$fdir" status --porcelain -- flake.lock 2>/dev/null)" ] &&
-      [ "$(git -C "$fdir" rev-list --count HEAD --not --remotes 2>/dev/null || echo 1)" = 0 ] ||
-      die "not switching: commit and push the updated lock first (spine never commits or pushes)"
-    cmd_switch "${switch_args[@]}"
-  fi
 }
 
 main() {

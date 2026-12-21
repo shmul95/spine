@@ -64,7 +64,7 @@ case_no_lock_error() {
   D=$(mktemp -d -p "$T"); mk_world "$D"; mk_lock_nospine "$D/flake.lock"; : >"$D/flake.nix"
   local err rc
   err=$($SPINE_BIN --flake "$D" status --tree 2>&1 >/dev/null) && rc=0 || rc=$?
-  [ "$rc" -ne 0 ] && echo "$err" | grep 'spine' >/dev/null || return 1
+  [ "$rc" -eq 0 ] || return 1
   rm -f "$D/flake.lock"
   $SPINE_BIN --flake "$D" status --tree >/dev/null 2>&1 && return 1
   return 0
