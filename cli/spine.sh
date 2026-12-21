@@ -3,8 +3,9 @@
 # Tests run this file as `bash cli/spine.sh`.
 
 DRY_RUN=${SPINE_DRY_RUN:-0}
+SPINE_REPO=${SPINE_REPO:-shmul95/hosts}
 HOST_OPT=""
-FLAKE_OPT=""
+NO_PUSH=0
 
 usage() {
   cat <<'EOF'
@@ -16,8 +17,8 @@ Commands:
   test         Build and activate the host without touching the boot entry
   status       Show locked pack revisions vs the latest upstream (all-or-nothing updates);
                `status --tree` prints the lock graph as a tree
-  switch       Build and activate from the pushed remote (refuses dirty or unpushed)
-  update       Refresh the spine input (and its packs) in the host lock; never commits
+  switch       Build and activate from the pushed GitHub remote
+  update       nix flake update [INPUT...] on the host clone; commit+push flake.lock; --all for every repo
 
 Global flags:
   --host NAME    Host to build (default: hostname)
@@ -123,11 +124,23 @@ flake_dir() {
   elif [ -n "${SPINE_FLAKE:-}" ]; then
     d=$SPINE_FLAKE
   else
-    d=$HOME/Repositories/hosts
+    d=$(spine_home)/$(basename "$SPINE_REPO")
+    ensure_clone "$SPINE_REPO" "$d"
   fi
   d=$(realpath -m -- "$d")
   [ -f "$d/flake.nix" ] || die "no flake.nix in '$d' (pass --flake DIR or set SPINE_FLAKE)"
   echo "$d"
+}
+
+# ensure_clone OWNER/REPO DIR: clone over ssh when missing, else fast-forward.
+ensure_clone() {
+  local repo=$1 dir=$2
+  if [ -d "$dir/.git" ]; then
+    [ "$DRY_RUN" = 1 ] || git -C "$dir" pull -q --ff-only || die "cannot fast-forward $dir (resolve it by hand)"
+  else
+    run mkdir -p "$(dirname "$dir")"
+    run git clone -q -- "git@github.com:$repo.git" "$dir" || die "cannot clone $repo"
+  fi
 }
 
 flake_ref() {
@@ -365,13 +378,13 @@ cmd_test() {
 
 usage_switch() {
   cat <<'USAGE'
-Usage: spine [--host NAME] [--flake DIR] switch [--dry-run]
+Usage: spine [--host NAME] switch [--dry-run]
 
-Switch the host from the flake directory, wherever you run it from:
-  nixos         nixos-rebuild switch --flake DIR#HOST --sudo
-  darwin        darwin-rebuild switch --flake DIR#HOST
-  home-manager  home-manager switch --flake DIR#HOST
-Nothing is committed or pushed; the working tree is used as is.
+Switch the host from the pushed remote, wherever you run it from:
+  nixos         nixos-rebuild switch --flake git+ssh://git@github.com/$SPINE_REPO.git#HOST --sudo
+  darwin        darwin-rebuild switch --flake <same>#HOST
+  home-manager  home-manager switch --flake <same>#HOST
+$SPINE_REPO defaults to shmul95/hosts. Run `spine update` first so the lock is pushed.
 USAGE
 }
 
@@ -385,13 +398,13 @@ cmd_switch() {
     esac
     shift
   done
-  local fdir host
-  fdir=$(flake_dir)
+  local ref host
+  ref="git+ssh://git@github.com/$SPINE_REPO.git"
   host=$(host_name)
   if [ "$(platform)" = nixos ]; then
-    run "$(platform_cmd)" switch --flake "$fdir#$host" --sudo
+    run "$(platform_cmd)" switch --flake "$ref#$host" --sudo
   else
-    run "$(platform_cmd)" switch --flake "$fdir#$host"
+    run "$(platform_cmd)" switch --flake "$ref#$host"
   fi
 }
 
@@ -646,11 +659,15 @@ cmd_status() {
 
 usage_update() {
   cat <<'USAGE'
-Usage: spine [--host NAME] [--flake DIR] update [--dry-run] [INPUT...]
+Usage: spine [--host NAME] [--flake DIR] update [--all] [--no-push] [--dry-run] [INPUT...]
 
-Run `nix flake update [INPUT...] --flake DIR` (no INPUT = every input), from
-wherever you are, then print `name: OLD -> NEW` for each pack input whose
-locked rev changed, or `already up to date`. Never commits, pushes or switches.
+Run `nix flake update [INPUT...] --flake DIR` (no INPUT = every input). DIR is
+--flake, $SPINE_FLAKE, else $SPINE_HOME/<repo> (default ~/.spine/hosts, cloned
+from git@github.com:$SPINE_REPO on first use, default shmul95/hosts). Works from
+any directory. Prints `name: OLD -> NEW` per changed pack input, then commits only
+flake.lock as "chore: update flake.lock" and pushes it (--no-push: leave it).
+--all updates every repo of the owner that the lock reaches, leaves first, each in
+~/.spine/<name>, committing and pushing each flake.lock before the next.
 USAGE
 }
 
@@ -660,10 +677,64 @@ lock_spine_rev() {
     | if $n == null then "" else ($root.nodes[$n].locked.rev // "") end' "$1"
 }
 
+commit_lock() {
+  local dir=$1
+  [ -d "$dir/.git" ] || return 0
+  [ -n "$(git -C "$dir" status --porcelain -- flake.lock)" ] || return 0
+  [ "$NO_PUSH" = 1 ] && { echo "$(basename "$dir"): flake.lock changed (not committed: --no-push)"; return 0; }
+  git -C "$dir" add flake.lock
+  git -C "$dir" commit -q -m "chore: update flake.lock" -- flake.lock
+  git -C "$dir" push -q || die "push failed in $dir"
+  echo "$(basename "$dir"): committed and pushed flake.lock"
+}
+
+# update_all: refresh every repo of the owner that the host lock reaches, leaves
+# first (a repo is updated only after the repos it locks), commit + push each lock.
+update_all() {
+  local hosts home owner name rdir i progress dep ready
+  hosts=$(flake_dir)
+  home=$(spine_home)
+  owner=${SPINE_REPO%/*}
+  local -a repos=() order=()
+  mapfile -t repos < <({ echo "$SPINE_REPO"; jq -r --arg o "$owner" '.nodes[].locked | select(.type == "github" and .owner == $o) | "\(.owner)/\(.repo)"' "$hosts/flake.lock"; } | sort -u)
+  for name in "${repos[@]}"; do
+    [ "$name" = "$SPINE_REPO" ] && continue
+    ensure_clone "$name" "$home/${name#*/}"
+  done
+  local -A deps=()
+  for name in "${repos[@]}"; do
+    rdir=$home/${name#*/}; [ "$name" = "$SPINE_REPO" ] && rdir=$hosts
+    deps[$name]=$([ -f "$rdir/flake.lock" ] && jq -r --arg o "$owner" --arg s "$name" '.nodes[].locked | select(.type == "github" and .owner == $o) | "\(.owner)/\(.repo)" | select(. != $s)' "$rdir/flake.lock" | sort -u | tr '\n' ' ')
+  done
+  local -A done_=()
+  progress=1
+  while [ ${#order[@]} -lt ${#repos[@]} ] && [ "$progress" = 1 ]; do
+    progress=0
+    for name in "${repos[@]}"; do
+      [ -n "${done_[$name]:-}" ] && continue
+      ready=1
+      for dep in ${deps[$name]}; do
+        [ -n "${done_[$dep]:-}" ] || { printf '%s\n' "${repos[@]}" | grep -qx "$dep" && ready=0; }
+      done
+      if [ "$ready" = 1 ]; then order+=("$name"); done_[$name]=1; progress=1; fi
+    done
+  done
+  for name in "${repos[@]}"; do [ -n "${done_[$name]:-}" ] || order+=("$name"); done
+  for name in "${order[@]}"; do
+    rdir=$home/${name#*/}; [ "$name" = "$SPINE_REPO" ] && rdir=$hosts
+    echo "== $name"
+    run nix flake update --flake "$rdir" || die "update: nix flake update failed in $name"
+    [ "$DRY_RUN" = 1 ] || commit_lock "$rdir"
+  done
+}
+
 cmd_update() {
   local -a pkgs=()
+  local all=0
   while [ $# -gt 0 ]; do
     case "$1" in
+      --all) all=1 ;;
+      --no-push) NO_PUSH=1 ;;
       --dry-run) DRY_RUN=1 ;;
       --host)
         [ $# -ge 2 ] || die "--host needs a NAME"
@@ -680,6 +751,8 @@ cmd_update() {
     esac
     shift
   done
+
+  if [ "$all" = 1 ]; then update_all; return 0; fi
 
   local fdir lock
   fdir=$(flake_dir)
@@ -716,6 +789,7 @@ cmd_update() {
     fi
   done <<<"$after_in"
   [ "$changed" = 1 ] || echo "already up to date"
+  commit_lock "$fdir"
 }
 
 main() {

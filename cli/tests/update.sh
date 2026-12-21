@@ -46,16 +46,25 @@ case_summary_old_new() {
     echo "$OUT" | grep -qx "gsd: ${OLD_GSD:0:12} -> ${NEW_GSD:0:12}" &&
     ! echo "$OUT" | grep -q '^rea:'
 }
-case_only_lock_modified_no_commit() {
+case_commits_only_lock_and_pushes() {
   setup
   export STUB_NEW_GSD=$NEW_GSD
+  echo wip >"$H/other.txt"
   local n
   n=$(git -C "$H" log --oneline | wc -l)
   up
   [ "$RC" -eq 0 ] &&
-    [ "$(git -C "$H" status --porcelain)" = " M flake.lock" ] &&
-    [ "$(git -C "$H" log --oneline | wc -l)" = "$n" ] &&
+    [ "$(git -C "$H" log --oneline | wc -l)" = "$((n + 1))" ] &&
+    [ "$(git -C "$H" log -1 --format=%s)" = "chore: update flake.lock" ] &&
+    [ "$(git -C "$H" show --name-only --format= HEAD)" = flake.lock ] &&
+    [ "$(git -C "$H" status --porcelain)" = "?? other.txt" ] &&
     [ "$(git -C "$H" rev-list --count HEAD --not --remotes)" = 0 ]
+}
+case_no_push_leaves_lock() {
+  setup
+  export STUB_NEW_GSD=$NEW_GSD
+  up --no-push
+  [ "$RC" -eq 0 ] && [ "$(git -C "$H" status --porcelain)" = " M flake.lock" ]
 }
 case_already_up_to_date() {
   setup

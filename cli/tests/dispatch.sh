@@ -46,7 +46,7 @@ case_help_lists_switch() {
   $SPINE_BIN --help | grep -E "^  switch " >/dev/null
 }
 case_switch_help() {
-  $SPINE_BIN switch --help | grep -q "Nothing is committed"
+  $SPINE_BIN switch --help | grep -q "pushed remote"
 }
 
 case_help_lists_update() {
