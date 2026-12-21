@@ -195,11 +195,11 @@
         "uv2nix": "uv2nix"
       },
       "locked": {
-        "lastModified": 1797825945,
-        "narHash": "sha256-ZZh0r9bOAfYu0B5Bndq8HGNYg9fAGPoANcBNz5abkOs=",
+        "lastModified": 1797859603,
+        "narHash": "sha256-aVRi+wf0qZVJwFqHfLebpVAl9eF9vnPN9bcmnEmxz5I=",
         "owner": "NousResearch",
         "repo": "hermes-agent",
-        "rev": "7911d1967194b2fa9bfb659c8576000d875231b2",
+        "rev": "6f19e3e6b83cce6d1c9d3e2b66a478563d4a133f",
         "type": "github"
       },
       "original": {
@@ -315,11 +315,11 @@
     },
     "mnw": {
       "locked": {
-        "lastModified": 1784154424,
-        "narHash": "sha256-HRn4O1X2ShYtbq5Egji72/aemyc2cIQicjRZD9hBqM8=",
+        "lastModified": 1790357809,
+        "narHash": "sha256-6IWPAMEotKY/nQvs1kU6qwMwCXTeW5HlOhw2RwFHFdI=",
         "owner": "Gerg-L",
         "repo": "mnw",
-        "rev": "0151d9fa87992cbeb67c86616fb9170dcec830b6",
+        "rev": "a582dbedf7c8ec7effa6939ac5bdd23b27267d1b",
         "type": "github"
       },
       "original": {
@@ -439,11 +439,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1792499785,
-        "narHash": "sha256-mGOkvueuMGSRiD75ccxFzfEvSlIU9ztjFluHMKOtogY=",
+        "lastModified": 1794012432,
+        "narHash": "sha256-zBKFTg7tEGApNt+CEKI5+WNNomD5MZqYNBr+r6/Bmdg=",
         "owner": "pyproject-nix",
         "repo": "build-system-pkgs",
-        "rev": "a17819c85163988e063806ffc4f6d2716bc8ead8",
+        "rev": "bdbc5f8dd2ad6136bb2ccecb14f6ec343965b194",
         "type": "github"
       },
       "original": {
@@ -461,11 +461,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1791657700,
-        "narHash": "sha256-vcCAvhtA7hG+/gOge29hYHy7I/dLkIsr5nLx4sFEQic=",
+        "lastModified": 1793820880,
+        "narHash": "sha256-NUMabnvaL/0Ah9WM9pBMXEp+dQjMSYjezZ/fNjXouLQ=",
         "owner": "pyproject-nix",
         "repo": "pyproject.nix",
-        "rev": "ddc400a6883b042646d0940e65971bb7f7e96107",
+        "rev": "d43f0e74444c1f266c640fc49ce6ce6fb69d33c3",
         "type": "github"
       },
       "original": {
@@ -491,11 +491,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797830349,
-        "narHash": "sha256-2exVgkGQoX80IPTYySDlbuGu5NRvIi2HDGfA/ULGYEk=",
+        "lastModified": 1797859351,
+        "narHash": "sha256-r3cc6GEPWyIDmY3VGv27oIYJLJpj13QeRBG+HfWG7t8=",
         "owner": "shmul95",
         "repo": "rea-pack",
-        "rev": "36d552e097c4b75828686dbf21047e3349083105",
+        "rev": "f67d52e7dc4bd92420862e048e29647401ed4539",
         "type": "github"
       },
       "original": {
@@ -532,11 +532,11 @@
         "shmulsidian-pack": "shmulsidian-pack"
       },
       "locked": {
-        "lastModified": 1797831006,
-        "narHash": "sha256-IgKkqS5FA+VDX0LPnlsLCecQ4phrWD0A849O3VzTSi8=",
+        "lastModified": 1797847003,
+        "narHash": "sha256-Kge+lYBSPZIcGz1YZO99MjohvEx+uTQe2Mn2Nu4/9w8=",
         "owner": "shmul95",
         "repo": "shmulcode",
-        "rev": "7edbb02d7d7a05e844d41d15d7be52f37deb574a",
+        "rev": "cc1e86951fcddf63d3838b1bce81fc57d9605089",
         "type": "github"
       },
       "original": {
@@ -776,11 +776,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1792666911,
-        "narHash": "sha256-UWo7wDPi00YXOI1Io7g4vGKuCSPJ863kHJVDzsgqtoM=",
+        "lastModified": 1793272761,
+        "narHash": "sha256-3CE1CEwprYlHRlRVkXDkhqec0jjF9Cti7tdk8vVDsCM=",
         "owner": "pyproject-nix",
         "repo": "uv2nix",
-        "rev": "0fdaa03ea3c3c16dbb1fe4d69108f07227a4b42d",
+        "rev": "c361746c7d630d98b972378290547c8d35542a7a",
         "type": "github"
       },
       "original": {
