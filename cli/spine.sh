@@ -691,7 +691,7 @@ commit_lock() {
 # update_all: refresh every repo of the owner that the host lock reaches, leaves
 # first (a repo is updated only after the repos it locks), commit + push each lock.
 update_all() {
-  local hosts home owner name rdir i progress dep ready
+  local hosts home owner name rdir progress dep ready
   hosts=$(flake_dir)
   home=$(spine_home)
   owner=${SPINE_REPO%/*}
