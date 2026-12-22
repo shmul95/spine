@@ -705,7 +705,7 @@ update_all() {
   local -A deps=()
   for name in "${repos[@]}"; do
     rdir=$home/${name#*/}; [ "$name" = "$SPINE_REPO" ] && rdir=$hosts
-    deps[$name]=$([ -f "$rdir/flake.lock" ] && jq -r --arg o "$owner" --arg s "$name" '.nodes[].locked | select(.type == "github" and .owner == $o) | "\(.owner)/\(.repo)" | select(. != $s)' "$rdir/flake.lock" | sort -u | tr '\n' ' ')
+    deps[$name]=$({ [ -f "$rdir/flake.lock" ] && jq -r --arg o "$owner" --arg s "$name" '.nodes[].locked | select(.type == "github" and .owner == $o) | "\(.owner)/\(.repo)" | select(. != $s)' "$rdir/flake.lock" | sort -u | tr '\n' ' '; } || true)
   done
   local -A done_=()
   progress=1
