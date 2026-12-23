@@ -6,7 +6,7 @@
       # The ONE place spine names its roots (test data about spine's own
       # inputs, not cascade logic). Everything below a root is reached through
       # the root and must not appear as a spine input or `inputs.<name>`.
-      roots = [ "tshmux" "zshmul" "shmulvim" "shmulcode" "hermes-shmulsidian" ];
+      roots = [ "tshmux" "zshmul" "shmulvim" "shmulcode" "hermes-shmulsidian" "hyprmux" ];
       infra = [ "nixpkgs" "flake-parts" "import-tree" "home-manager" ];
       allowed = roots ++ infra;
       actual = lib.sort lib.lessThan (builtins.attrNames (removeAttrs inputs [ "self" ]));

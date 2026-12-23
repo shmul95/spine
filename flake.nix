@@ -23,6 +23,12 @@
     shmulvim.url = "github:shmul95/shmulvim";
     shmulvim.inputs.nixpkgs.follows = "nixpkgs";
     shmulvim.inputs.home-manager.follows = "home-manager";
+    # hyprmux: shmulvim + tshmux composed under one keymap (modules/hyprmux.nix, opt-in).
+    hyprmux.url = "github:shmul95/hyprmux";
+    hyprmux.inputs.nixpkgs.follows = "nixpkgs";
+    hyprmux.inputs.home-manager.follows = "home-manager";
+    hyprmux.inputs.flake-parts.follows = "flake-parts";
+    hyprmux.inputs.import-tree.follows = "import-tree";
 
     shmulcode.url = "github:shmul95/shmulcode";
     shmulcode.inputs.nixpkgs.follows = "nixpkgs";

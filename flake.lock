@@ -38,6 +38,22 @@
         "url": "https://git.lix.systems/lix-project/flake-compat.git"
       }
     },
+    "flake-compat_2": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1777699697,
+        "narHash": "sha256-Eg9b/rq/ECYwNwEXs5i9wHyhxNI0JrYx2srdI2uZMaQ=",
+        "ref": "refs/heads/main",
+        "rev": "382052b74656a369c5408822af3f2501e9b1af81",
+        "revCount": 94,
+        "type": "git",
+        "url": "https://git.lix.systems/lix-project/flake-compat.git"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://git.lix.systems/lix-project/flake-compat.git"
+      }
+    },
     "flake-parts": {
       "inputs": {
         "nixpkgs-lib": "nixpkgs-lib"
@@ -253,6 +269,40 @@
         "type": "github"
       }
     },
+    "hyprmux": {
+      "inputs": {
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "home-manager": [
+          "home-manager"
+        ],
+        "import-tree": [
+          "import-tree"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "nvf": "nvf",
+        "tmuxPluginContinuum": "tmuxPluginContinuum",
+        "tmuxPluginResurrect": "tmuxPluginResurrect",
+        "tmuxPluginSensible": "tmuxPluginSensible",
+        "tmuxPluginYank": "tmuxPluginYank"
+      },
+      "locked": {
+        "lastModified": 1798037802,
+        "narHash": "sha256-pyCQ71+sxheEJfwtKc16tme9noA7D/z0ZfDK5W82flw=",
+        "owner": "shmul95",
+        "repo": "hyprmux",
+        "rev": "6708374f2420d3315636514d072bd8b1017e70f6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "shmul95",
+        "repo": "hyprmux",
+        "type": "github"
+      }
+    },
     "import-tree": {
       "locked": {
         "lastModified": 1788467110,
@@ -328,20 +378,32 @@
         "type": "github"
       }
     },
-    "nixpkgs": {
+    "mnw_2": {
       "locked": {
-        "lastModified": 1797460341,
-        "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
-        "owner": "NixOS",
-        "repo": "nixpkgs",
-        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+        "lastModified": 1784154424,
+        "narHash": "sha256-HRn4O1X2ShYtbq5Egji72/aemyc2cIQicjRZD9hBqM8=",
+        "owner": "Gerg-L",
+        "repo": "mnw",
+        "rev": "0151d9fa87992cbeb67c86616fb9170dcec830b6",
         "type": "github"
       },
       "original": {
-        "owner": "NixOS",
-        "ref": "nixos-unstable",
-        "repo": "nixpkgs",
+        "owner": "Gerg-L",
+        "repo": "mnw",
         "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1790046670,
+        "narHash": "sha256-OJe62m8gZx4xEAQnMcqH1u31/uu4Xf0q2ykAEHZfgrg=",
+        "rev": "6774f7bc253789b113a4f39285dc0fa100abeacc",
+        "type": "tarball",
+        "url": "https://releases.nixos.org/nixos/unstable/nixos-26.11pre1077996.6774f7bc2537/nixexprs.tar.xz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz"
       }
     },
     "nixpkgs-lib": {
@@ -376,6 +438,22 @@
     },
     "nixpkgs_2": {
       "locked": {
+        "lastModified": 1797460341,
+        "narHash": "sha256-NxW4dvb9hbBje56jymYsBWiG0ychvcbDJknuLDnO7zE=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "23bf3288d87fd6d46b0f2ef6e7050b770839f5d6",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_3": {
+      "locked": {
         "lastModified": 1796465000,
         "narHash": "sha256-hCvvJHIIXqLkWF3s8ea3wXsDV8QvGEtaSucBEtKTRHg=",
         "rev": "c8885d2a398f53541d10ffc942829889bb43c941",
@@ -387,7 +465,7 @@
         "url": "https://channels.nixos.org/nixos-26.11/nixexprs.tar.xz"
       }
     },
-    "nixpkgs_3": {
+    "nixpkgs_4": {
       "locked": {
         "lastModified": 1796840808,
         "narHash": "sha256-/BtPGTioJrhfoKmAmXocXl74Wx/yhWGm0HCiJ/Fvmmk=",
@@ -404,7 +482,28 @@
       "inputs": {
         "flake-compat": "flake-compat",
         "mnw": "mnw",
-        "nixpkgs": "nixpkgs_2"
+        "nixpkgs": "nixpkgs"
+      },
+      "locked": {
+        "lastModified": 1794268150,
+        "narHash": "sha256-IjBiWJHKiuhMQ/xsdHYGbxK6AXac4TIWYM1DODRnkEk=",
+        "owner": "notashelf",
+        "repo": "nvf",
+        "rev": "dd06c9b6aac414bf7cd7594b27108439f5caa95b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "notashelf",
+        "repo": "nvf",
+        "rev": "dd06c9b6aac414bf7cd7594b27108439f5caa95b",
+        "type": "github"
+      }
+    },
+    "nvf_2": {
+      "inputs": {
+        "flake-compat": "flake-compat_2",
+        "mnw": "mnw_2",
+        "nixpkgs": "nixpkgs_3"
       },
       "locked": {
         "lastModified": 1797563930,
@@ -509,8 +608,9 @@
         "flake-parts": "flake-parts",
         "hermes-shmulsidian": "hermes-shmulsidian",
         "home-manager": "home-manager",
+        "hyprmux": "hyprmux",
         "import-tree": "import-tree",
-        "nixpkgs": "nixpkgs",
+        "nixpkgs": "nixpkgs_2",
         "shmulcode": "shmulcode",
         "shmulvim": "shmulvim",
         "tshmux": "tshmux",
@@ -576,7 +676,7 @@
         "nixpkgs": [
           "nixpkgs"
         ],
-        "nvf": "nvf"
+        "nvf": "nvf_2"
       },
       "locked": {
         "lastModified": 1797943620,
@@ -650,6 +750,23 @@
       "original": {
         "owner": "tmux-plugins",
         "repo": "tmux-continuum",
+        "rev": "0698e8f4b17d6454c71bf5212895ec055c578da0",
+        "type": "github"
+      }
+    },
+    "tmuxPluginContinuum_2": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1705754277,
+        "narHash": "sha256-W71QyLwC/MXz3bcLR2aJeWcoXFI/A3itjpcWKAdVFJY=",
+        "owner": "tmux-plugins",
+        "repo": "tmux-continuum",
+        "rev": "0698e8f4b17d6454c71bf5212895ec055c578da0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "tmux-plugins",
+        "repo": "tmux-continuum",
         "type": "github"
       }
     },
@@ -666,10 +783,44 @@
       "original": {
         "owner": "tmux-plugins",
         "repo": "tmux-resurrect",
+        "rev": "cff343cf9e81983d3da0c8562b01616f12e8d548",
+        "type": "github"
+      }
+    },
+    "tmuxPluginResurrect_2": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1678098022,
+        "narHash": "sha256-FcSjYyWjXM1B+WmiK2bqUNJYtH7sJBUsY2IjSur5TjY=",
+        "owner": "tmux-plugins",
+        "repo": "tmux-resurrect",
+        "rev": "cff343cf9e81983d3da0c8562b01616f12e8d548",
+        "type": "github"
+      },
+      "original": {
+        "owner": "tmux-plugins",
+        "repo": "tmux-resurrect",
         "type": "github"
       }
     },
     "tmuxPluginSensible": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1660507698,
+        "narHash": "sha256-sw9g1Yzmv2fdZFLJSGhx1tatQ+TtjDYNZI5uny0+5Hg=",
+        "owner": "tmux-plugins",
+        "repo": "tmux-sensible",
+        "rev": "25cb91f42d020f675bb0a2ce3fbd3a5d96119efa",
+        "type": "github"
+      },
+      "original": {
+        "owner": "tmux-plugins",
+        "repo": "tmux-sensible",
+        "rev": "25cb91f42d020f675bb0a2ce3fbd3a5d96119efa",
+        "type": "github"
+      }
+    },
+    "tmuxPluginSensible_2": {
       "flake": false,
       "locked": {
         "lastModified": 1660507698,
@@ -714,6 +865,23 @@
       "original": {
         "owner": "tmux-plugins",
         "repo": "tmux-yank",
+        "rev": "acfd36e4fcba99f8310a7dfb432111c242fe7392",
+        "type": "github"
+      }
+    },
+    "tmuxPluginYank_2": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1689770565,
+        "narHash": "sha256-/5HPaoOx2U2d8lZZJo5dKmemu6hKgHJYq23hxkddXpA=",
+        "owner": "tmux-plugins",
+        "repo": "tmux-yank",
+        "rev": "acfd36e4fcba99f8310a7dfb432111c242fe7392",
+        "type": "github"
+      },
+      "original": {
+        "owner": "tmux-plugins",
+        "repo": "tmux-yank",
         "type": "github"
       }
     },
@@ -725,11 +893,11 @@
         "nixpkgs": [
           "nixpkgs"
         ],
-        "tmuxPluginContinuum": "tmuxPluginContinuum",
-        "tmuxPluginResurrect": "tmuxPluginResurrect",
-        "tmuxPluginSensible": "tmuxPluginSensible",
+        "tmuxPluginContinuum": "tmuxPluginContinuum_2",
+        "tmuxPluginResurrect": "tmuxPluginResurrect_2",
+        "tmuxPluginSensible": "tmuxPluginSensible_2",
         "tmuxPluginTpm": "tmuxPluginTpm",
-        "tmuxPluginYank": "tmuxPluginYank",
+        "tmuxPluginYank": "tmuxPluginYank_2",
         "vigil": "vigil"
       },
       "locked": {
@@ -812,7 +980,7 @@
     },
     "wrappers": {
       "inputs": {
-        "nixpkgs": "nixpkgs_3"
+        "nixpkgs": "nixpkgs_4"
       },
       "locked": {
         "lastModified": 1797242891,
