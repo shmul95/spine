@@ -1,5 +1,26 @@
 {
   "nodes": {
+    "claudium": {
+      "inputs": {
+        "nixpkgs": [
+          "shmulcode",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798119673,
+        "narHash": "sha256-FE4Q+XY+tTnak80F89tRKQG7fmszO6GV5h+/HuVmV8c=",
+        "owner": "shmul95",
+        "repo": "claudium",
+        "rev": "b648233e90504520b766b48319ab33c3ab810420",
+        "type": "github"
+      },
+      "original": {
+        "owner": "shmul95",
+        "repo": "claudium",
+        "type": "github"
+      }
+    },
     "djinn": {
       "inputs": {
         "flake-utils": "flake-utils",
@@ -619,6 +640,7 @@
     },
     "shmulcode": {
       "inputs": {
+        "claudium": "claudium",
         "flake-parts": "flake-parts_3",
         "gsd": "gsd",
         "home-manager": [
@@ -632,11 +654,11 @@
         "shmulsidian-pack": "shmulsidian-pack"
       },
       "locked": {
-        "lastModified": 1798119900,
-        "narHash": "sha256-OL4j1ihYVbFHP/2xoxp1y2FAketrUGmYiYU02GSfNm0=",
+        "lastModified": 1798124752,
+        "narHash": "sha256-d18Oa26UuxUWCBQNLD4vkmDrgOrI9d0lZ3BgyhSCG2E=",
         "owner": "shmul95",
         "repo": "shmulcode",
-        "rev": "78d6b3cfecceac45f4f5438c525e79ce98ccd4a2",
+        "rev": "54a4e7a6be0a87002f2d4018e91d4f47bb46f397",
         "type": "github"
       },
       "original": {
