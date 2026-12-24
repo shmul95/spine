@@ -632,11 +632,11 @@
         "shmulsidian-pack": "shmulsidian-pack"
       },
       "locked": {
-        "lastModified": 1797943897,
-        "narHash": "sha256-lugr2IBg7e29159aystizm+gwrqCBbl8oToLTJCkqWo=",
+        "lastModified": 1798119900,
+        "narHash": "sha256-OL4j1ihYVbFHP/2xoxp1y2FAketrUGmYiYU02GSfNm0=",
         "owner": "shmul95",
         "repo": "shmulcode",
-        "rev": "630cbd31a389a132789a2344f9fd187e6faead66",
+        "rev": "78d6b3cfecceac45f4f5438c525e79ce98ccd4a2",
         "type": "github"
       },
       "original": {
