@@ -923,11 +923,11 @@
         "vigil": "vigil"
       },
       "locked": {
-        "lastModified": 1797830565,
-        "narHash": "sha256-DEmv7wh1r43YS4YkMfAilaGvVjJdeRuDmHo+zBMG7VQ=",
+        "lastModified": 1798184301,
+        "narHash": "sha256-SfycOGMlASM/Fw+dB3rwYIXkahvcm/2ZfrtU+KwTkJQ=",
         "owner": "shmul95",
         "repo": "tshmux",
-        "rev": "e370940910914f19076d2c0388d00d56a303b0c7",
+        "rev": "6af2cf412aae7d0044638ec6bd4c5c8e122cc921",
         "type": "github"
       },
       "original": {
@@ -987,11 +987,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797830376,
-        "narHash": "sha256-2J19CWUDuR2YSbkMCUfJrHiBI7oaYTyZvimDlpsXjRQ=",
+        "lastModified": 1798184253,
+        "narHash": "sha256-mP8g0c5jlamJGhPSaIPA04paDfjgwzEFFDzYRL0suHQ=",
         "owner": "shmul95",
         "repo": "vigil.tmux",
-        "rev": "e470f6e72367db5030eea6892f9821abe09d4f62",
+        "rev": "076416996613343eab84e2b9f6056646611562b7",
         "type": "github"
       },
       "original": {
