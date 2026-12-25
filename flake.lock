@@ -311,11 +311,11 @@
         "tmuxPluginYank": "tmuxPluginYank"
       },
       "locked": {
-        "lastModified": 1798037802,
-        "narHash": "sha256-pyCQ71+sxheEJfwtKc16tme9noA7D/z0ZfDK5W82flw=",
+        "lastModified": 1798182430,
+        "narHash": "sha256-fRdQUbVPJqSuNOoxW3+MTs2D+Z0WRw888B4qYbysglc=",
         "owner": "shmul95",
         "repo": "hyprmux",
-        "rev": "6708374f2420d3315636514d072bd8b1017e70f6",
+        "rev": "f65690a660ea7b96aef896e5231b18908b9bbf74",
         "type": "github"
       },
       "original": {
